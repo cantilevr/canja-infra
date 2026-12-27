@@ -1,5 +1,5 @@
 image:
-  tag: "f685e17240dbf5f885cf295440ffb2d3de2116e0"
+  tag: "aa649b2fd4a6e7ddf8ed1631fa2848d8c687e7eb"
 
 config:
   spring.datasource.url: jdbc:postgresql://lume-db-rw:5432/lume?sslmode=require
