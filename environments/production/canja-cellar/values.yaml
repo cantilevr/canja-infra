@@ -2,6 +2,6 @@ image:
   tag: "26010be6daf0f0f19320b678946b44763b4763e7"
 
 env:
-  LUME_API_URL: http://lume-api.lume.svc.cluster.local:8080
+  CANJA_API_URL: http://lume-api.lume.svc.cluster.local:8080
   SITE_URL: https://cellar.lumeserve.com
   SENTRY_ENVIRONMENT: production

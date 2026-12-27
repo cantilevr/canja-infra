@@ -100,7 +100,7 @@ Then, in order, as the tasks that need them come up:
 3. Generate the age key; keep its private half in your password manager; put its public half in
    `.sops.yaml`.
 4. Encrypt the hand-made secrets into each app's `secrets.sops.yaml` (see Secrets). For `lume-api`,
-   run `bootstrap/make-api-secrets.sh <your GitHub user>` with `RESEND_API_KEY`, `LUME_API_KEY` and
+   run `bootstrap/make-api-secrets.sh <your GitHub user>` with `RESEND_API_KEY`, `CANJA_API_KEY` and
    `GHCR_TOKEN` (`read:packages`) set, and commit the file it writes.
 5. Run `bootstrap/make-repo-secret.sh` with `canja-bot`'s App id, installation id and key file, and
    commit the `environments/production/argo-cd/secrets.sops.yaml` it writes. Once that is on `main`,
@@ -155,7 +155,7 @@ runs during an apply can show an out-of-date result; the apply makes its own pla
 | Grafana Cloud's token for Alloy | Terraform | `grafana-cloud`, a Kubernetes Secret Terraform writes |
 | The tunnel's token | Terraform, from Cloudflare | `cloudflared-token`, a Kubernetes Secret Terraform writes |
 | The Resend API key | You, in Resend | `secrets.sops.yaml` |
-| The admin API key's hash | You: the key goes in your shell's `LUME_API_KEY`; its SHA-256, in lowercase hex, here | `secrets.sops.yaml` |
+| The admin API key's hash | You: the key goes in your shell's `CANJA_API_KEY`; its SHA-256, in lowercase hex, here | `secrets.sops.yaml` |
 | The pull secret for GitHub's container registry | You: a token with `read:packages` | `secrets.sops.yaml` |
 | The age private key | You | Once, by hand, by `bootstrap/apply.sh` |
 | `canja-bot`'s key, as the repository credential | You, through `bootstrap/make-repo-secret.sh` | `secrets.sops.yaml`, applied by hand once, then by Argo CD |
@@ -301,14 +301,14 @@ so its history never mixes with `lume-db`'s in the bucket.
 Every setting, with its production value, is in `canja-api`'s `docs/configuration.md`. The chart
 passes them as environment variables, from the sources below. `values.yaml`'s `config` names each one
 as configuration.md does, and the chart turns the name into Spring's environment variable: upper
-case, `.` to `_`, `-` dropped, so `lume.web.sign-in-url` is `LUME_WEB_SIGNINURL`. The Secrets hold
-the variables already named that way, such as `LUME_ADMIN_APIKEYHASH`.
+case, `.` to `_`, `-` dropped, so `canja.web.sign-in-url` is `CANJA_WEB_SIGNINURL`. The Secrets hold
+the variables already named that way, such as `CANJA_ADMIN_APIKEYHASH`.
 
 | From | Settings |
 |---|---|
-| `values.yaml` | `lume.email.sender`, `lume.email.from`, `lume.web.sign-in-url`, `lume.web.allowed-origin`, `lume.web.cookie-domain`, `lume.oauth.issuer`, `lume.oauth.connect-url`, `lume.files.bucket`, `lume.files.endpoint`, `lume.files.public-base-url`, `sentry.environment`, `management.opentelemetry.tracing.export.otlp.endpoint`, `spring.datasource.url` |
-| Terraform's Secret | `spring.datasource.username`, `spring.datasource.password`, `spring.flyway.user`, `spring.flyway.password`, `lume.files.access-key-id`, `lume.files.secret-access-key`, `sentry.dsn` |
-| `secrets.sops.yaml` | `lume.email.resend-api-key`, `lume.admin.api-key-hash` |
+| `values.yaml` | `canja.email.sender`, `canja.email.from`, `canja.web.sign-in-url`, `canja.web.allowed-origin`, `canja.web.cookie-domain`, `canja.oauth.issuer`, `canja.oauth.connect-url`, `canja.files.bucket`, `canja.files.endpoint`, `canja.files.public-base-url`, `sentry.environment`, `management.opentelemetry.tracing.export.otlp.endpoint`, `spring.datasource.url` |
+| Terraform's Secret | `spring.datasource.username`, `spring.datasource.password`, `spring.flyway.user`, `spring.flyway.password`, `canja.files.access-key-id`, `canja.files.secret-access-key`, `sentry.dsn` |
+| `secrets.sops.yaml` | `canja.email.resend-api-key`, `canja.admin.api-key-hash` |
 
 The chart's probes are the API's `/actuator/health/liveness` and `/actuator/health/readiness`, on the
 management port, 8081, which its Service doesn't expose; the Service exposes only port 8080, which the
@@ -336,8 +336,8 @@ environment variables under the names it gives, from `values.yaml`'s `env` and f
 
 | From | Settings |
 |---|---|
-| `values.yaml` | `LUME_API_URL`, the API's Service, `http://lume-api.lume.svc.cluster.local:8080`, so its calls never leave the cluster; `SITE_URL`, `https://cellar.lumeserve.com`; `SENTRY_ENVIRONMENT`, `production` |
-| Terraform's Secret | `SENTRY_DSN`, lume-cellar's Sentry project's public DSN |
+| `values.yaml` | `CANJA_API_URL`, the API's Service, `http://lume-api.lume.svc.cluster.local:8080`, so its calls never leave the cluster; `SITE_URL`, `https://cellar.lumeserve.com`; `SENTRY_ENVIRONMENT`, `production` |
+| Terraform's Secret | `SENTRY_DSN`, the Sentry project `canja-cellar`'s public DSN |
 
 lume-cellar has no hand-made secret, so its application's only other source is the repo itself, for
 `$values`; its image is pulled with `ghcr-pull`, the same pull secret as the API's. One replica,
@@ -465,7 +465,7 @@ off. Apps upload to it through presigned URLs at R2's S3 address, allowed from C
 is under `pending/` after a day, and abort multipart uploads after 7 days, the rule R2 gives every
 bucket, kept since Terraform owns all of them. R2's S3 address,
 `https://<account id>.eu.r2.cloudflarestorage.com`, is the Terraform output `r2_endpoint`, given to the
-API as `lume.files.endpoint` and to Console's build as `UPLOAD_ORIGIN`.
+API as `canja.files.endpoint` and to Console's build as `UPLOAD_ORIGIN`.
 
 The API's keys are an account API token, `lume-files`, that Terraform makes, allowed only to read and
 write this bucket's objects: R2's access key id is the token's id, its secret the SHA-256 of the
@@ -571,9 +571,9 @@ which publishes its results through the access policy `lume-synthetic-monitoring
 | Node out of disk | `urgent` | The root filesystem above 90% | Node Exporter's filesystem |
 | lume-cellar keeps restarting | `email` | `lume-cellar` restarts 3 times in 15 minutes | `kube_pod_container_status_restarts_total` |
 | Errors rising | `email` | More than 1% of requests to `lume` answer 5xx, over 5 minutes, for 15 minutes | `http_server_requests_seconds_count` |
-| An event can't be delivered | `email` | A listener has an event that failed 10 times | `lume_event_stuck` |
-| A job failed | `email` | A job's run ends in an error, in the last 10 minutes | `lume_job_run_seconds_count{outcome="failed"}` |
-| A job stopped running | `email` | A job's newest success, across pods, is older than twice its interval | `lume_job_last_success_seconds`, `lume_job_interval_seconds` |
+| An event can't be delivered | `email` | A listener has an event that failed 10 times | `canja_event_stuck` |
+| A job failed | `email` | A job's run ends in an error, in the last 10 minutes | `canja_job_run_seconds_count{outcome="failed"}` |
+| A job stopped running | `email` | A job's newest success, across pods, is older than twice its interval | `canja_job_last_success_seconds`, `canja_job_interval_seconds` |
 | Database getting full | `email` | The root filesystem, which holds the database's volume (k3s's local-path), above 80% | Node Exporter's filesystem |
 | Database busy | `email` | Postgres uses more than 80% of the node's CPUs for 30 minutes | cAdvisor's `container_cpu_usage_seconds_total` |
 | A free tier running out | `email` | Metrics series, logs or traces pass 80% of the free tier, from the latest figures of the last 7 days | `grafanacloud_org_*` in `grafanacloud-usage` |
@@ -593,14 +593,14 @@ projects and their keys. Each project's team is `cantilevr`, since CI's token ca
 
 | Project | Platform | Its DSN reaches |
 |---|---|---|
-| `lume-api` | `java-spring-boot` | `SENTRY_DSN` in `lume-api-terraform` |
-| `lume-console` | `javascript-react` | The output `console_sentry_dsn`, for Console's build |
-| `lume-cellar` | `javascript-nextjs` | `SENTRY_DSN` in `lume-cellar-terraform` |
+| `canja-api` | `java-spring-boot` | `SENTRY_DSN` in `lume-api-terraform` |
+| `canja-console` | `javascript-react` | The output `console_sentry_dsn`, for Console's build |
+| `canja-cellar` | `javascript-nextjs` | `SENTRY_DSN` in `lume-cellar-terraform` |
 
 Each project has one key, Terraform's, and no default key. The keys have no rate limit, since the
 Developer plan has none, so a looping bug can use up the month's 5,000 errors. Each project's alert, `A
 new error in <project>`, emails its members when its error monitor sees a new issue (`first_seen_event`).
-Those of `lume-api` and Console are Sentry's default alerts, imported into Terraform; Sentry's own
-default triggers only on high-priority issues. `lume-cellar`'s is made by Terraform, and its project is
-made without Sentry's default alert (`default_rules = false`), so a new error sends one email.
-`lume-cellar`'s project keeps no IP address (`scrub_ip_addresses`), as its conventions ask.
+Those of `canja-api` and `canja-console` are Sentry's default alerts, imported into Terraform; Sentry's
+own default triggers only on high-priority issues. `canja-cellar`'s is made by Terraform, and its project
+is made without Sentry's default alert (`default_rules = false`), so a new error sends one email.
+`canja-cellar`'s project keeps no IP address (`scrub_ip_addresses`), as its conventions ask.

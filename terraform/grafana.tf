@@ -80,7 +80,7 @@ locals {
   irm_user        = "U33DV7P8XPVA8"
   prometheus      = "grafanacloud-prom"
   usage           = "grafanacloud-usage"
-  failed_runs     = "lume_job_run_seconds_count{outcome=\"failed\"}"
+  failed_runs     = "canja_job_run_seconds_count{outcome=\"failed\"}"
   root_filesystem = "mountpoint=\"/\", fstype!~\"tmpfs|overlay\""
   free_tier_used  = "max(last_over_time(grafanacloud_org_%s[7d])) / max(last_over_time(grafanacloud_org_%s[7d]))"
   uptime_checks = {
@@ -140,7 +140,7 @@ locals {
       summary   = "More than 1% of the API's requests have answered 5xx for 15 minutes"
     }
     "An event can't be delivered" = {
-      expr      = "max by (listener) (lume_event_stuck)"
+      expr      = "max by (listener) (canja_event_stuck)"
       op        = "gt"
       threshold = 0
       for       = "0s"
@@ -154,7 +154,7 @@ locals {
       summary   = "The job {{ $labels.job }} ended in an error"
     }
     "A job stopped running" = {
-      expr      = "min by (job) (timestamp(lume_job_last_success_seconds) - lume_job_last_success_seconds) - 2 * max by (job) (lume_job_interval_seconds)"
+      expr      = "min by (job) (timestamp(canja_job_last_success_seconds) - canja_job_last_success_seconds) - 2 * max by (job) (canja_job_interval_seconds)"
       op        = "gt"
       threshold = 0
       for       = "0s"
