@@ -19,7 +19,7 @@ notifications:
     template.deployment: |
       github:
         repoURLPath: https://github.com/cantilevr/{{ .app.metadata.name | replace "lume-" "canja-" }}
-        revisionPath: '{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}v{{ splitList ":" . | last }}{{ end }}{{ end }}'
+        revisionPath: '{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}{{ splitList ":" . | last }}{{ end }}{{ end }}'
         deployment:
           environment: production
           state: |-
@@ -29,9 +29,9 @@ notifications:
             {{- else if and (eq $phase "Succeeded") (eq $health "Healthy") -}} success
             {{- else -}} in_progress
             {{- end -}}
-          environmentURL: https://github.com/cantilevr/{{ .app.metadata.name | replace "lume-" "canja-" }}/releases/tag/{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}v{{ splitList ":" . | last }}{{ end }}{{ end }}
+          environmentURL: https://github.com/cantilevr/{{ .app.metadata.name | replace "lume-" "canja-" }}/commit/{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}{{ splitList ":" . | last }}{{ end }}{{ end }}
           autoMerge: false
-          # Left out, GitHub refuses the deployment unless every check on the tag's commit passed.
+          # Left out, GitHub refuses the deployment unless every check on the commit passed.
           requiredContexts: []
   triggers:
     # Only a sync that applied an image is a deploy. A sync's images are often recorded only once it has
