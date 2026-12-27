@@ -396,6 +396,46 @@ resource "cloudflare_pages_project" "console" {
   }
 }
 
+resource "cloudflare_pages_project" "canja_console" {
+  account_id        = local.account_id
+  name              = "canja-console"
+  production_branch = "main"
+
+  source = {
+    type = "github"
+    config = {
+      owner                          = "cantilevr"
+      repo_name                      = "canja-console"
+      production_branch              = "main"
+      production_deployments_enabled = true
+      preview_deployment_setting     = "all"
+      pr_comments_enabled            = true
+    }
+  }
+
+  build_config = {
+    build_command   = "pnpm run build"
+    destination_dir = "dist"
+    root_dir        = ""
+  }
+
+  deployment_configs = {
+    production = {
+      build_image_major_version = 3
+      env_vars = merge(local.console_env_vars, {
+        VITE_SENTRY_DSN         = { type = "plain_text", value = sentry_key.console.dsn["public"] }
+        VITE_SENTRY_ENVIRONMENT = { type = "plain_text", value = "production" }
+      })
+    }
+    preview = {
+      build_image_major_version = 3
+      env_vars = merge(local.console_env_vars, {
+        VITE_SENTRY_ENVIRONMENT = { type = "plain_text", value = "preview" }
+      })
+    }
+  }
+}
+
 locals {
   console_domains = toset(["console.lumeserve.com"])
 }
@@ -427,6 +467,41 @@ resource "cloudflare_pages_project" "site" {
     config = {
       owner                          = "cantilevr"
       repo_name                      = "lume-site"
+      production_branch              = "main"
+      production_deployments_enabled = true
+      preview_deployment_setting     = "all"
+      pr_comments_enabled            = true
+    }
+  }
+
+  build_config = {
+    build_command   = "pnpm run build"
+    destination_dir = "dist"
+    root_dir        = ""
+  }
+
+  deployment_configs = {
+    production = {
+      build_image_major_version = 3
+      env_vars                  = local.site_env_vars
+    }
+    preview = {
+      build_image_major_version = 3
+      env_vars                  = local.site_env_vars
+    }
+  }
+}
+
+resource "cloudflare_pages_project" "canja_site" {
+  account_id        = local.account_id
+  name              = "canja-site"
+  production_branch = "main"
+
+  source = {
+    type = "github"
+    config = {
+      owner                          = "cantilevr"
+      repo_name                      = "canja-site"
       production_branch              = "main"
       production_deployments_enabled = true
       preview_deployment_setting     = "all"
