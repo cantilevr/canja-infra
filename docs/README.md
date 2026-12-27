@@ -1,7 +1,7 @@
-# lume-infra docs
+# canja-infra docs
 
 What concerns only the infrastructure: how its code is laid out, how a change reaches the cluster and
-the providers, and how secrets and configuration reach each app. What runs where is in `lume-backlog`'s
+the providers, and how secrets and configuration reach each app. What runs where is in `canja-backlog`'s
 System overview (doc-5); how a version moves from a task to production is in its Development lifecycle
 (doc-6).
 
@@ -51,14 +51,14 @@ flowchart LR
 - Production is `main` (doc-6, Until staging exists). A merge into the integration branch changes
   nothing in production; a push to `main` applies the plan, from CI, and Argo CD syncs from `main`.
 - A version commit from another repo's CI changes only `environments/production/<app>/values.yaml`,
-  as `lume-bot` (see The GitHub App).
+  as `canja-bot` (see The GitHub App).
 - Nobody runs `terraform apply` or `kubectl apply` by hand, except the one-time steps below.
 
 ### Deploys in GitHub
 
 `lume-api` and `lume-cellar` each show, in their own GitHub repo, which version runs in production and how
 its deploy went: a GitHub deployment of the tag `v<version>`, in the environment `production`, linking to
-that version's release. Argo CD's notifications controller writes it, as `lume-bot`, with the key in
+that version's release. Argo CD's notifications controller writes it, as `canja-bot`, with the key in
 `lume-infra-repo`; its trigger, `on-deploy`, and template are in `environments/production/argo-cd/values.yaml`.
 
 | State | When |
@@ -88,7 +88,7 @@ Accounts and keys, before any task:
 - Resend's domain and an API key; the Sentry organisation, EU region; the Grafana Cloud stack, EU
   region; Grafana IRM on your phone, with its default and important notification rules set to a mobile
   push (Terraform can't set them with a service account); the Renovate app on the organisation.
-- `lume-bot` (see The GitHub App); `lume-backlog`'s Actions access set to "Accessible from
+- `canja-bot` (see The GitHub App); `canja-backlog`'s Actions access set to "Accessible from
   repositories in the `cantilevr` organization", so its reusable workflow can be called.
 - A `read:packages` token, in the organisation's secret `PACKAGES_READ_TOKEN` (see Credentials) and in
   your `.npmrc`.
@@ -102,16 +102,16 @@ Then, in order, as the tasks that need them come up:
 4. Encrypt the hand-made secrets into each app's `secrets.sops.yaml` (see Secrets). For `lume-api`,
    run `bootstrap/make-api-secrets.sh <your GitHub user>` with `RESEND_API_KEY`, `LUME_API_KEY` and
    `GHCR_TOKEN` (`read:packages`) set, and commit the file it writes.
-5. Run `bootstrap/make-repo-secret.sh` with `lume-bot`'s App id, installation id and key file, and
+5. Run `bootstrap/make-repo-secret.sh` with `canja-bot`'s App id, installation id and key file, and
    commit the `environments/production/argo-cd/secrets.sops.yaml` it writes. Once that is on `main`,
    run `bootstrap/apply.sh` with your copy of the age key, with `KUBECONFIG` pointing at the cluster
    (see Hetzner Cloud): Argo CD, ksops, the age key's Secret,
    `lume-infra-repo` and the root application. It needs `kubectl`, `helm`, `sops` and `yq`.
    From then on Argo CD and CI do the rest.
 6. Before Console's Pages project is first applied, install Cloudflare Pages' GitHub app on the
-   `cantilevr` organisation, with access to `lume-console`, from Cloudflare's dashboard (Workers &
+   `cantilevr` organisation, with access to `canja-console`, from Cloudflare's dashboard (Workers &
    Pages, Connect to Git). Terraform can't make that connection; it only names the repository. The
-   site's project needs `lume-site` added to the app's repositories the same way.
+   site's project needs `canja-site` added to the app's repositories the same way.
 7. Before Email Routing is first applied, add Email Routing Rules (zone) and Email Routing Addresses
    (account), edit, to `CLOUDFLARE_API_TOKEN`. Once it is applied, click the link Cloudflare emails to
    `ALERT_EMAIL`: nothing is forwarded until the destination is verified.
@@ -129,7 +129,7 @@ Then, in order, as the tasks that need them come up:
    `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.
    Change it in the UI (User Info, Update Password), keep the new one in your password manager, and
    delete that Secret.
-10. Before Argo CD's notifications are first deployed (see Deploys in GitHub), give `lume-bot` the
+10. Before Argo CD's notifications are first deployed (see Deploys in GitHub), give `canja-bot` the
     Deployments permission, read and write, in its GitHub App settings, and accept it for the `cantilevr`
     organisation.
 
@@ -158,7 +158,7 @@ runs during an apply can show an out-of-date result; the apply makes its own pla
 | The admin API key's hash | You: the key goes in your shell's `LUME_API_KEY`; its SHA-256, in lowercase hex, here | `secrets.sops.yaml` |
 | The pull secret for GitHub's container registry | You: a token with `read:packages` | `secrets.sops.yaml` |
 | The age private key | You | Once, by hand, by `bootstrap/apply.sh` |
-| `lume-bot`'s key, as the repository credential | You, through `bootstrap/make-repo-secret.sh` | `secrets.sops.yaml`, applied by hand once, then by Argo CD |
+| `canja-bot`'s key, as the repository credential | You, through `bootstrap/make-repo-secret.sh` | `secrets.sops.yaml`, applied by hand once, then by Argo CD |
 
 A secret Terraform writes never appears in this repo; a hand-made one appears only encrypted.
 
@@ -172,14 +172,14 @@ them; `bootstrap/` creates `argocd`.
 | `cert-manager` | cert-manager, made by Argo CD | Its own |
 | `cloudflared` | cloudflared | `cloudflared-token` |
 | `monitoring` | Alloy, the Alloy Operator, kube-state-metrics and Node Exporter | `grafana-cloud` |
-| `argocd` | Argo CD, with ksops | `sops-age`; `lume-infra-repo`, the repository credential: `lume-bot`'s App id, installation id and key, so Argo CD can read this private repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
+| `argocd` | Argo CD, with ksops | `sops-age`; `lume-infra-repo`, the repository credential: `canja-bot`'s App id, installation id and key, so Argo CD can read this private repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
 
 ## Credentials
 
 The GitHub Actions secrets CI uses. The three that several repos use are saved once, in the `cantilevr`
-organisation: `LUME_BOT_CLIENT_ID` and `LUME_BOT_PRIVATE_KEY` for every repo, new ones included, and
-`PACKAGES_READ_TOKEN` for a chosen list, the repos whose workflows read it (`lume-api`, `lume-cellar`,
-`lume-cli`, `lume-console`, `lume-infra` and `lume-site`). A repo never holds a copy of one, since its
+organisation: `CANJA_BOT_CLIENT_ID` and `CANJA_BOT_PRIVATE_KEY` for every repo, new ones included, and
+`PACKAGES_READ_TOKEN` for a chosen list, the repos whose workflows read it (`canja-api`, `canja-cellar`,
+`canja-cli`, `canja-console`, `canja-infra` and `canja-site`). A repo never holds a copy of one, since its
 copy would win over the organisation's. The rest are this repo's own. On GitHub's free plan the
 organisation's secrets reach public repos only.
 
@@ -191,7 +191,7 @@ organisation's secrets reach public repos only.
 | `GRAFANA_CLOUD_TOKEN` | A Grafana Cloud access policy token that can read the stack, create access policies and their tokens (Alloy's, synthetic monitoring's), and create the stack's service account `lume-terraform`, which manages the alerts (see Alerts) |
 | `SENTRY_AUTH_TOKEN` | A Sentry user auth token with `project:admin`, `org:read` and `alerts:write`, for the projects, their keys, and the alerts; an organisation token can't take `project:admin` |
 | `PACKAGES_READ_TOKEN` | The `read:packages` token, handed to Console's and the site's Pages builds through the Terraform variable `packages_read_token` |
-| `LUME_BOT_CLIENT_ID`, `LUME_BOT_PRIVATE_KEY` | `lume-bot`, for the pull request comments |
+| `CANJA_BOT_CLIENT_ID`, `CANJA_BOT_PRIVATE_KEY` | `canja-bot`, for the pull request comments |
 | `ALERT_EMAIL` | The address alerts that aren't urgent are emailed to, and `privacidade@lumeserve.com` is forwarded to |
 | `ARGOCD_EMAIL` | The only address Cloudflare Access lets into Argo CD's UI, handed to Terraform as `argocd_email`, which is sensitive |
 
@@ -202,27 +202,27 @@ repo is public: Actions masks a secret in its logs, but prints a variable.
 
 ## The GitHub App
 
-`lume-bot`, a GitHub App of the `cantilevr` organisation, installed on every lume repo with contents,
+`canja-bot`, a GitHub App of the `cantilevr` organisation, installed on every Canja repo with contents,
 pull requests, workflows and deployments write. GitHub refuses a push that changes `.github/workflows/`
 without workflows, and landing fast-forwards branches that hold them; deployments is for Argo CD (see
 Deploys in GitHub). No branch is protected while the organisation is on GitHub's free plan,
 where private repositories can't have protection: CI runs on every pull request and you merge only
-when it passes. `lume-bot` pushes its commits straight to their branch.
-Every repo's CI has its client ID and key from the organisation's secrets `LUME_BOT_CLIENT_ID` and
-`LUME_BOT_PRIVATE_KEY` (see Credentials), and makes a short-lived token from them. It authors:
+when it passes. `canja-bot` pushes its commits straight to their branch.
+Every repo's CI has its client ID and key from the organisation's secrets `CANJA_BOT_CLIENT_ID` and
+`CANJA_BOT_PRIVATE_KEY` (see Credentials), and makes a short-lived token from them. It authors:
 
 | Commit | In |
 |---|---|
-| A deployable's version | `lume-infra`, `environments/production/<app>/values.yaml` |
-| A task's status | `lume-backlog` |
+| A deployable's version | `canja-infra`, `environments/production/<app>/values.yaml` |
+| A task's status | `canja-backlog` |
 | Landing's fast-forwards | Every repo's `main` |
 
 ## Hetzner Cloud
 
-lume runs on one Hetzner Cloud server running k3s, in the project `lume`, which you made by hand
+Canja runs on one Hetzner Cloud server running k3s, in the project `lume`, which you made by hand
 (One-time steps). There is no load balancer and no Ingress: the Cloudflare tunnel routes
 `api.lumeserve.com` straight to `lume-api`'s Service, `cellar.lumeserve.com` to `lume-cellar`'s, and
-`argocd.lumeserve.com` to Argo CD's (see The tunnel). DigitalOcean, where lume ran before, is gone.
+`argocd.lumeserve.com` to Argo CD's (see The tunnel). DigitalOcean, where it ran before, is gone.
 
 | Piece | Is |
 |---|---|
@@ -271,7 +271,7 @@ password in `lume-db-owner`; it keeps the role `lume_app`, which can log in, wit
 `lume-db-lume-app`. Terraform generates both passwords, and a change to either Secret reaches Postgres
 (`cnpg.io/reload`). No superuser can log in (`enableSuperuserAccess: false`), and no Secret holds one.
 Flyway, running as `lume_owner` when the API starts, creates the schemas and grants `lume_app` what
-`lume-api`'s `patterns/tenancy.md` says; as the database's owner, `lume_owner` can create schemas
+`canja-api`'s `patterns/tenancy.md` says; as the database's owner, `lume_owner` can create schemas
 without a grant. The API reaches it at `lume-db-rw:5432`, over TLS with CloudNativePG's own certificate,
 which it doesn't verify (`sslmode=require`).
 
@@ -298,7 +298,7 @@ so its history never mixes with `lume-db`'s in the bucket.
 
 ## lume-api's configuration
 
-Every setting, with its production value, is in `lume-api`'s `docs/configuration.md`. The chart
+Every setting, with its production value, is in `canja-api`'s `docs/configuration.md`. The chart
 passes them as environment variables, from the sources below. `values.yaml`'s `config` names each one
 as configuration.md does, and the chart turns the name into Spring's environment variable: upper
 case, `.` to `_`, `-` dropped, so `lume.web.sign-in-url` is `LUME_WEB_SIGNINURL`. The Secrets hold
@@ -314,7 +314,7 @@ The chart's probes are the API's `/actuator/health/liveness` and `/actuator/heal
 management port, 8081, which its Service doesn't expose; the Service exposes only port 8080, which the
 tunnel and lume-cellar reach.
 
-The API trusts `CF-Connecting-IP` for the client's address (`lume-api`'s `limits.md`), so the chart's
+The API trusts `CF-Connecting-IP` for the client's address (`canja-api`'s `limits.md`), so the chart's
 `NetworkPolicy`, `lume-api`, lets only callers whose header can be trusted reach the API: port 8080
 from the `cloudflared` namespace, whose requests carry Cloudflare's header, and from lume-cellar's pods,
 which call without it; port 8081 only from the `monitoring` namespace, for Alloy's scrape. Anything
@@ -326,11 +326,11 @@ and Alloy, are unaffected. A new caller of the API is a new rule there.
 
 The pod asks for 250m of CPU and 768Mi, with 768Mi as its memory limit and the JVM's heap at 75% of
 it; one replica, replaced without dropping to none. A new setting goes into this table, and its value
-into `environments/production/`, in a `lume-infra` task the app's task depends on.
+into `environments/production/`, in a `canja-infra` task the app's task depends on.
 
 ## lume-cellar's configuration
 
-Every setting is in `lume-cellar`'s `docs/conventions.md` (Running). The chart passes them as
+Every setting is in `canja-cellar`'s `docs/conventions.md` (Running). The chart passes them as
 environment variables under the names it gives, from `values.yaml`'s `env` and from Terraform's Secret
 `lume-cellar-terraform`:
 
@@ -346,9 +346,9 @@ replaced without dropping to none, in `lume`. Its startup, liveness and readines
 `lume-cellar`, exposes port 3000. It has no service account token, since it never calls Kubernetes.
 It runs as uid and gid 1000, the image's owner, with a read-only root filesystem, except Next.js's
 image cache, `/app/.next/cache`, an `emptyDir` that a restart empties. It asks for 50m of CPU and
-256Mi, with 256Mi as its memory limit. It has no metrics (lume-cellar's conventions, Running); its
+256Mi, with 256Mi as its memory limit. It has no metrics (`canja-cellar`'s conventions, Running); its
 JSON log lines reach Loki as every pod's do (see Monitoring). A new setting goes into this table,
-and its value into `environments/production/lume-cellar/`, in a `lume-infra` task the app's task
+and its value into `environments/production/lume-cellar/`, in a `canja-infra` task the app's task
 depends on.
 
 Cloudflare keeps lume-cellar's resized photos, `/_next/image` on `cellar.lumeserve.com`, for up to 30
@@ -377,13 +377,13 @@ TXT on `resend._domainkey`, their values in `resend.auto.tfvars`; and a DMARC TX
 `p=none`, which only reports. None is proxied. If Resend's records change, copy the new values into
 `resend.auto.tfvars`.
 
-lume receives mail through Cloudflare Email Routing, on for the zone. Terraform holds it as
+Canja receives mail through Cloudflare Email Routing, on for the zone. Terraform holds it as
 `cloudflare_email_routing_dns`, imported since it was already on, so Terraform doesn't notice if it is
 turned off. It has no name: Cloudflare takes a name as a subdomain, and refuses the apex's (code 2007);
 with none, creating it turns Email Routing on for the apex, as Cloudflare's support answered in
 cloudflare/terraform-provider-cloudflare#5890. Cloudflare adds and locks its own records (the MX records
 and SPF TXT at the apex, and a DKIM TXT on a `_domainkey` name of its own), so they aren't written in
-Terraform. One rule, `lume-privacidade`, forwards `privacidade@lumeserve.com`, lume's contact address in
+Terraform. One rule, `lume-privacidade`, forwards `privacidade@lumeserve.com`, Canja's contact address in
 the legal texts, to `ALERT_EMAIL`, the one destination address, which Cloudflare forwards to only once it
 is verified (One-time steps). Changing `ALERT_EMAIL` replaces the destination with a new one, which
 nothing reaches until its link is clicked too. There is no catch-all: mail to any other address bounces.
@@ -394,7 +394,7 @@ A new address is a new rule.
 The zone's one rate limiting rule, `lume-flood`, in the ruleset `lume-rate-limits` in the
 `http_ratelimit` phase, stops a flood from one address before it reaches the cluster, never ordinary
 use: an address that makes more than 300 requests in 10 seconds gets a 429 for 10 seconds. It is
-Cloudflare's half of the rate limits in `lume-backlog`'s Target architecture (doc-43); `lume-api`
+Cloudflare's half of the rate limits in `canja-backlog`'s Target architecture (doc-43); `lume-api`
 limits each caller itself. Hosted agents call `/mcp` and `/oauth/token` from a few shared addresses,
 so 300 in 10 seconds is well over what `lume-api` lets any one caller make (100 in 10 seconds for a
 person).
