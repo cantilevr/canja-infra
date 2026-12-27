@@ -1,4 +1,4 @@
-repoURL: https://github.com/cantilevr/lume-infra
+repoURL: https://github.com/cantilevr/canja-infra
 targetRevision: main
 
 argoCd:

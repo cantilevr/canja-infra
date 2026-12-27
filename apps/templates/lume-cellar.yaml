@@ -14,7 +14,7 @@ spec:
       helm:
         releaseName: lume-cellar
         valueFiles:
-          - $values/environments/production/lume-cellar/values.yaml
+          - $values/environments/production/canja-cellar/values.yaml
     # Only for $values: lume-cellar has no hand-made secrets.
     - repoURL: {{ .Values.repoURL }}
       targetRevision: {{ .Values.targetRevision }}

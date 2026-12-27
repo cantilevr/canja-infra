@@ -36,8 +36,13 @@ upstream plugin-barman-cloud barmanCloud cnpg-system plugin-barman-cloud
 upstream k8s-monitoring k8sMonitoring monitoring k8s-monitoring
 for chart in charts/*/; do
   name=$(basename "$chart")
-  check "lint $name" helm lint "$chart" -f "$production/$name/values.yaml"
-  check "render $name" helm template "$name" "$chart" -f "$production/$name/values.yaml"
+  # An app's values are in a folder named after its repo.
+  case $name in
+    lume-api | lume-cellar) folder=canja-${name#lume-} ;;
+    *) folder=$name ;;
+  esac
+  check "lint $name" helm lint "$chart" -f "$production/$folder/values.yaml"
+  check "render $name" helm template "$name" "$chart" -f "$production/$folder/values.yaml"
 done
 
 failed=0
