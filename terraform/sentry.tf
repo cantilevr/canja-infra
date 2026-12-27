@@ -10,8 +10,8 @@ locals {
 resource "sentry_project" "api" {
   organization = local.sentry_organization
   teams        = [local.sentry_team]
-  name         = "lume-api"
-  slug         = "lume-api"
+  name         = "canja-api"
+  slug         = "canja-api"
   platform     = "java-spring-boot"
   default_key  = false
 }
@@ -19,8 +19,8 @@ resource "sentry_project" "api" {
 resource "sentry_project" "console" {
   organization = local.sentry_organization
   teams        = [local.sentry_team]
-  name         = "lume-console"
-  slug         = "lume-console"
+  name         = "canja-console"
+  slug         = "canja-console"
   platform     = "javascript-react"
   default_key  = false
 }
@@ -28,8 +28,8 @@ resource "sentry_project" "console" {
 resource "sentry_project" "cellar" {
   organization       = local.sentry_organization
   teams              = [local.sentry_team]
-  name               = "lume-cellar"
-  slug               = "lume-cellar"
+  name               = "canja-cellar"
+  slug               = "canja-cellar"
   platform           = "javascript-nextjs"
   default_key        = false
   default_rules      = false
@@ -39,19 +39,19 @@ resource "sentry_project" "cellar" {
 resource "sentry_key" "api" {
   organization = local.sentry_organization
   project      = sentry_project.api.slug
-  name         = "lume-api"
+  name         = "canja-api"
 }
 
 resource "sentry_key" "console" {
   organization = local.sentry_organization
   project      = sentry_project.console.slug
-  name         = "lume-console"
+  name         = "canja-console"
 }
 
 resource "sentry_key" "cellar" {
   organization = local.sentry_organization
   project      = sentry_project.cellar.slug
-  name         = "lume-cellar"
+  name         = "canja-cellar"
 }
 
 output "console_sentry_dsn" {
@@ -66,7 +66,7 @@ locals {
     cellar  = sentry_project.cellar
   }
 
-  # Sentry's default alerts on lume-api and Console, imported; lume-cellar's has none.
+  # Sentry's default alerts on canja-api and canja-console, imported; canja-cellar's has none.
   sentry_imported_alerts = {
     api     = "1549899"
     console = "1549900"

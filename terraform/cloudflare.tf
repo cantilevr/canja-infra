@@ -352,7 +352,7 @@ resource "cloudflare_account_token" "db_backups" {
 }
 
 output "r2_endpoint" {
-  description = "R2's S3 address, for the API's lume.files.endpoint and Console's UPLOAD_ORIGIN"
+  description = "R2's S3 address, for the API's canja.files.endpoint and Console's UPLOAD_ORIGIN"
   value       = local.r2_endpoint
 }
 

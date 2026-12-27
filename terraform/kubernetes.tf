@@ -120,13 +120,13 @@ resource "kubernetes_secret_v1" "lume_api" {
   }
 
   data = {
-    SPRING_DATASOURCE_USERNAME = local.db_app
-    SPRING_DATASOURCE_PASSWORD = random_password.db_app.result
-    SPRING_FLYWAY_USER         = local.db_owner
-    SPRING_FLYWAY_PASSWORD     = random_password.db_owner.result
-    SENTRY_DSN                 = sentry_key.api.dsn["public"]
-    LUME_FILES_ACCESSKEYID     = cloudflare_account_token.files.id
-    LUME_FILES_SECRETACCESSKEY = sha256(cloudflare_account_token.files.value)
+    SPRING_DATASOURCE_USERNAME  = local.db_app
+    SPRING_DATASOURCE_PASSWORD  = random_password.db_app.result
+    SPRING_FLYWAY_USER          = local.db_owner
+    SPRING_FLYWAY_PASSWORD      = random_password.db_owner.result
+    SENTRY_DSN                  = sentry_key.api.dsn["public"]
+    CANJA_FILES_ACCESSKEYID     = cloudflare_account_token.files.id
+    CANJA_FILES_SECRETACCESSKEY = sha256(cloudflare_account_token.files.value)
   }
 }
 
