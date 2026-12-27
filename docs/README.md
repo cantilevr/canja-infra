@@ -508,8 +508,8 @@ Cloudflare flattens. A branch or pull request gets a preview build at Cloudflare
 Its build variables are the same in production and preview: `NODE_VERSION`, `26`, and
 `pnpm_config__auth`, the secret Console's build gets. The site has no Sentry.
 
-`canja-site` builds `cantilevr/canja-site` beside it, as `canja-console` does for Console, until
-`lumeserve.com` moves to it.
+`canja-site` builds `cantilevr/canja-site` beside `lume-site`, as `canja-console` does for Console,
+until `lumeserve.com` moves to it.
 
 `www.lumeserve.com` is a proxied CNAME to `lumeserve.com`, which nothing reaches: the zone's redirect
 rules, the ruleset `lume-redirects` in the `http_request_dynamic_redirect` phase, answer it with a 301
