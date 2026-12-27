@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bootstrap/make-repo-secret.sh <lume-bot's App id> <installation id> <lume-bot's private key file>
+# bootstrap/make-repo-secret.sh <canja-bot's App id> <installation id> <canja-bot's private key file>
 set -euo pipefail
 
 app_id=${1:?usage: bootstrap/make-repo-secret.sh <app id> <installation id> <private key file>}
