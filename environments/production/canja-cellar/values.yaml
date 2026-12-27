@@ -1,5 +1,5 @@
 image:
-  tag: "9d629e5210f127ed94af9cbfb50de30f9347fdb2"
+  tag: "26010be6daf0f0f19320b678946b44763b4763e7"
 
 env:
   LUME_API_URL: http://lume-api.lume.svc.cluster.local:8080
