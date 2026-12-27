@@ -75,7 +75,7 @@ version's release. Argo CD's notifications controller writes it, as `canja-bot`,
 - Going back to an earlier version updates that version's old deployment, so the newer version's stays the
   latest one in GitHub, though it no longer runs.
 - An application is included by the annotation `notifications.argoproj.io/subscribe.on-deploy.github` in
-  `apps/`; its name must be its repo's.
+  `apps/`. The template takes its repo's name from its own, with `canja-` for `lume-`.
 
 ## One-time steps, by hand
 
