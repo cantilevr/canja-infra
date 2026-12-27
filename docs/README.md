@@ -491,10 +491,6 @@ A branch or pull request gets a preview build at Cloudflare's own address.
 
 Sentry's release is the commit, which Pages gives every build as `CF_PAGES_COMMIT_SHA`.
 
-The project Console was served from before, `lume-console`, still builds the repo until it is deleted, with
-no domain. Until then each commit has two checks called "Cloudflare Pages", and the repo's GitHub
-deployment may record either.
-
 ## The site
 
 Cloudflare Pages builds and serves canja-site the same way: the project `canja-site`, built from
@@ -505,8 +501,6 @@ Cloudflare flattens. A branch or pull request gets a preview build at Cloudflare
 
 Its build variables are the same in production and preview: `NODE_VERSION`, `26`, and
 `pnpm_config__auth`, the secret Console's build gets. The site has no Sentry.
-
-The project the site was served from before, `lume-site`, also still builds the repo until it is deleted.
 
 `www.lumeserve.com` is a proxied CNAME to `lumeserve.com`, which nothing reaches: the zone's redirect
 rules, the ruleset `lume-redirects` in the `http_request_dynamic_redirect` phase, answer it with a 301
