@@ -7,7 +7,7 @@ user=${1:?usage: bootstrap/make-api-secrets.sh <GitHub user for the pull token>}
 : "${RESEND_API_KEY:?set RESEND_API_KEY}" "${LUME_API_KEY:?set LUME_API_KEY}" "${GHCR_TOKEN:?set GHCR_TOKEN}"
 cd "$(git rev-parse --show-toplevel)"
 
-out=environments/production/lume-api/secrets.sops.yaml
+out=environments/production/canja-api/secrets.sops.yaml
 tmp=$(mktemp "$out.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 hash=$(printf '%s' "$LUME_API_KEY" | shasum -a 256 | cut -d' ' -f1)

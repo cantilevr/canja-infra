@@ -15,9 +15,10 @@ notifications:
       installationID: $githubAppInstallationID
       privateKey: $githubAppPrivateKey
   templates:
+    # The applications keep lume in their names until CANJA-439; their repos don't.
     template.deployment: |
       github:
-        repoURLPath: https://github.com/cantilevr/{{ .app.metadata.name }}
+        repoURLPath: https://github.com/cantilevr/{{ .app.metadata.name | replace "lume-" "canja-" }}
         revisionPath: '{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}v{{ splitList ":" . | last }}{{ end }}{{ end }}'
         deployment:
           environment: production
@@ -28,7 +29,7 @@ notifications:
             {{- else if and (eq $phase "Succeeded") (eq $health "Healthy") -}} success
             {{- else -}} in_progress
             {{- end -}}
-          environmentURL: https://github.com/cantilevr/{{ .app.metadata.name }}/releases/tag/{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}v{{ splitList ":" . | last }}{{ end }}{{ end }}
+          environmentURL: https://github.com/cantilevr/{{ .app.metadata.name | replace "lume-" "canja-" }}/releases/tag/{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}v{{ splitList ":" . | last }}{{ end }}{{ end }}
           autoMerge: false
           # Left out, GitHub refuses the deployment unless every check on the tag's commit passed.
           requiredContexts: []

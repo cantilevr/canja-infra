@@ -1,10 +1,10 @@
 image:
-  repository: ghcr.io/cantilevr/lume-cellar
+  repository: ghcr.io/cantilevr/canja-cellar
   tag: ""
 
 replicas: 1
 
-# The settings lume-cellar's docs/conventions.md names (Running), as environment variables.
+# The settings canja-cellar's docs/conventions.md names (Running), as environment variables.
 env: {}
 
 resources:

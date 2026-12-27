@@ -19,7 +19,7 @@ System overview (doc-5); how a version moves from a task to production is in its
 | `bootstrap/` | What is run once, by hand, before Argo CD can take over: `apply.sh` installs Argo CD with ksops from the same chart and values as its application, makes the age key's Secret from your copy of the key, applies the repository credential and the root application; `make-repo-secret.sh` writes the repository credential, encrypted; `make-api-secrets.sh` writes `lume-api`'s hand-made secrets, encrypted. The age key itself is never committed |
 | `apps/` | Argo CD's applications, as a Helm chart, following `main`: the root, `lume-root`, which manages itself and reads this folder, and one per chart. Each has two sources: the chart, with its values in `environments/production/<app>/`, and that folder: built by kustomize with ksops for an app with hand-made secrets (`lume-api`, Argo CD), otherwise only a reference to it (`ref: values`) |
 | `charts/<app>/` | A Helm chart per app: `lume-api`, `lume-db` (the database's CloudNativePG `Cluster`), `lume-cellar` |
-| `environments/production/<app>/values.yaml` | The app's version (its image tag), its configuration, and nothing secret |
+| `environments/production/<app>/values.yaml` | The app's version (its image tag), its configuration, and nothing secret. `lume-api`'s and `lume-cellar`'s folders are named after their repos, `canja-api` and `canja-cellar`, whose releases record the version there |
 | `environments/production/<app>/secrets.sops.yaml` | The app's hand-made secrets, as Kubernetes Secrets encrypted with SOPS |
 | `environments/production/<app>/kustomization.yaml`, `secret-generator.yaml` | The ksops generator that decrypts `secrets.sops.yaml` when Argo CD syncs |
 | `.sops.yaml` | The age public key every secret is encrypted to |
@@ -56,9 +56,9 @@ flowchart LR
 
 ### Deploys in GitHub
 
-`lume-api` and `lume-cellar` each show, in their own GitHub repo, which version runs in production and how
-its deploy went: a GitHub deployment of the tag `v<version>`, in the environment `production`, linking to
-that version's release. Argo CD's notifications controller writes it, as `canja-bot`, with the key in
+`canja-api` and `canja-cellar` each show, on GitHub, which version runs in production and how its deploy
+went: a GitHub deployment of the tag `v<version>`, in the environment `production`, linking to that
+version's release. Argo CD's notifications controller writes it, as `canja-bot`, with the key in
 `lume-infra-repo`; its trigger, `on-deploy`, and template are in `environments/production/argo-cd/values.yaml`.
 
 | State | When |
@@ -75,7 +75,7 @@ that version's release. Argo CD's notifications controller writes it, as `canja-
 - Going back to an earlier version updates that version's old deployment, so the newer version's stays the
   latest one in GitHub, though it no longer runs.
 - An application is included by the annotation `notifications.argoproj.io/subscribe.on-deploy.github` in
-  `apps/`; its name must be its repo's.
+  `apps/`. The template takes its repo's name from its own, with `canja-` for `lume-`.
 
 ## One-time steps, by hand
 
@@ -172,7 +172,7 @@ them; `bootstrap/` creates `argocd`.
 | `cert-manager` | cert-manager, made by Argo CD | Its own |
 | `cloudflared` | cloudflared | `cloudflared-token` |
 | `monitoring` | Alloy, the Alloy Operator, kube-state-metrics and Node Exporter | `grafana-cloud` |
-| `argocd` | Argo CD, with ksops | `sops-age`; `lume-infra-repo`, the repository credential: `canja-bot`'s App id, installation id and key, so Argo CD can read this private repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
+| `argocd` | Argo CD, with ksops | `sops-age`; `lume-infra-repo`, the repository credential: `canja-bot`'s App id, installation id and key, so Argo CD can read this repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
 
 ## Credentials
 
@@ -348,7 +348,7 @@ It runs as uid and gid 1000, the image's owner, with a read-only root filesystem
 image cache, `/app/.next/cache`, an `emptyDir` that a restart empties. It asks for 50m of CPU and
 256Mi, with 256Mi as its memory limit. It has no metrics (`canja-cellar`'s conventions, Running); its
 JSON log lines reach Loki as every pod's do (see Monitoring). A new setting goes into this table,
-and its value into `environments/production/lume-cellar/`, in a `canja-infra` task the app's task
+and its value into `environments/production/canja-cellar/`, in a `canja-infra` task the app's task
 depends on.
 
 Cloudflare keeps lume-cellar's resized photos, `/_next/image` on `cellar.lumeserve.com`, for up to 30

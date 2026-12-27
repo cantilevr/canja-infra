@@ -10,7 +10,7 @@ cd "$(git rev-parse --show-toplevel)"
 out=environments/production/argo-cd/secrets.sops.yaml
 kubectl create secret generic lume-infra-repo --namespace argocd \
   --from-literal=type=git \
-  --from-literal=url=https://github.com/cantilevr/lume-infra \
+  --from-literal=url=https://github.com/cantilevr/canja-infra \
   --from-literal=githubAppID="$app_id" \
   --from-literal=githubAppInstallationID="$installation_id" \
   --from-file=githubAppPrivateKey="$private_key" \

@@ -14,11 +14,11 @@ spec:
       helm:
         releaseName: lume-api
         valueFiles:
-          - $values/environments/production/lume-api/values.yaml
+          - $values/environments/production/canja-api/values.yaml
     - repoURL: {{ .Values.repoURL }}
       targetRevision: {{ .Values.targetRevision }}
       ref: values
-      path: environments/production/lume-api
+      path: environments/production/canja-api
   destination:
     server: https://kubernetes.default.svc
     namespace: lume

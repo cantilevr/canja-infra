@@ -1,10 +1,10 @@
 image:
-  repository: ghcr.io/cantilevr/lume-api
+  repository: ghcr.io/cantilevr/canja-api
   tag: ""
 
 replicas: 1
 
-# Spring properties by their names in lume-api's docs/configuration.md.
+# Spring properties by their names in canja-api's docs/configuration.md.
 config: {}
 
 resources:
