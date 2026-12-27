@@ -2,7 +2,7 @@
 
 What concerns only the infrastructure: how its code is laid out, how a change reaches the cluster and
 the providers, and how secrets and configuration reach each app. What runs where is in `canja-backlog`'s
-System overview (doc-5); how a version moves from a task to production is in its Development lifecycle
+System overview (doc-5); how a change moves from a task to production is in its Development lifecycle
 (doc-6).
 
 | Doc | Holds |
@@ -19,7 +19,7 @@ System overview (doc-5); how a version moves from a task to production is in its
 | `bootstrap/` | What is run once, by hand, before Argo CD can take over: `apply.sh` installs Argo CD with ksops from the same chart and values as its application, makes the age key's Secret from your copy of the key, applies the repository credential and the root application; `make-repo-secret.sh` writes the repository credential, encrypted; `make-api-secrets.sh` writes `lume-api`'s hand-made secrets, encrypted. The age key itself is never committed |
 | `apps/` | Argo CD's applications, as a Helm chart, following `main`: the root, `lume-root`, which manages itself and reads this folder, and one per chart. Each has two sources: the chart, with its values in `environments/production/<app>/`, and that folder: built by kustomize with ksops for an app with hand-made secrets (`lume-api`, Argo CD), otherwise only a reference to it (`ref: values`) |
 | `charts/<app>/` | A Helm chart per app: `lume-api`, `lume-db` (the database's CloudNativePG `Cluster`), `lume-cellar` |
-| `environments/production/<app>/values.yaml` | The app's version (its image tag), its configuration, and nothing secret. `lume-api`'s and `lume-cellar`'s folders are named after their repos, `canja-api` and `canja-cellar`, whose releases record the version there |
+| `environments/production/<app>/values.yaml` | The app's image tag, the commit it was built from, its configuration, and nothing secret. `lume-api`'s and `lume-cellar`'s folders are named after their repos, `canja-api` and `canja-cellar`, whose releases record the tag there |
 | `environments/production/<app>/secrets.sops.yaml` | The app's hand-made secrets, as Kubernetes Secrets encrypted with SOPS |
 | `environments/production/<app>/kustomization.yaml`, `secret-generator.yaml` | The ksops generator that decrypts `secrets.sops.yaml` when Argo CD syncs |
 | `.sops.yaml` | The age public key every secret is encrypted to |
@@ -50,29 +50,29 @@ flowchart LR
 - A pull request shows Terraform's plan against production as a comment, and lints the charts.
 - Production is `main` (doc-6, Until staging exists). A merge into the integration branch changes
   nothing in production; a push to `main` applies the plan, from CI, and Argo CD syncs from `main`.
-- A version commit from another repo's CI changes only `environments/production/<app>/values.yaml`,
-  as `canja-bot` (see The GitHub App).
+- A commit from another repo's CI, recording a new image, changes only
+  `environments/production/<app>/values.yaml`, as `canja-bot` (see The GitHub App).
 - Nobody runs `terraform apply` or `kubectl apply` by hand, except the one-time steps below.
 
 ### Deploys in GitHub
 
-`canja-api` and `canja-cellar` each show, on GitHub, which version runs in production and how its deploy
-went: a GitHub deployment of the tag `v<version>`, in the environment `production`, linking to that
-version's release. Argo CD's notifications controller writes it, as `canja-bot`, with the key in
+`canja-api` and `canja-cellar` each show, on GitHub, which commit runs in production and how its deploy
+went: a GitHub deployment of that commit, the image's tag, in the environment `production`, linking to
+its page. Argo CD's notifications controller writes it, as `canja-bot`, with the key in
 `lume-infra-repo`; its trigger, `on-deploy`, and template are in `environments/production/argo-cd/values.yaml`.
 
 | State | When |
 |---|---|
-| In progress | The version is on `main` and Argo CD is syncing it, or has synced it and its pod isn't ready yet |
+| In progress | The commit's image is on this repo's `main` and Argo CD is syncing it, or has synced it and its pod isn't ready yet |
 | Success | It is synced and healthy |
 | Failure | The sync failed after its retries, or the new pod wasn't ready within 10 minutes (Kubernetes' default progress deadline) |
 
-- The version is the image's in the sync's own result. A sync that fails before it reaches the Deployment
+- The commit is the image's tag in the sync's own result. A sync that fails before it reaches the Deployment
   has none, and a chart that doesn't render never starts one: neither shows in GitHub, which goes on
-  showing the version that runs. Argo CD says why.
-- A sync that applies the Deployment again with the same version, such as for a configuration change,
-  updates that version's deployment.
-- Going back to an earlier version updates that version's old deployment, so the newer version's stays the
+  showing the commit that runs. Argo CD says why.
+- A sync that applies the Deployment again with the same image, such as for a configuration change,
+  updates that commit's deployment.
+- Going back to an earlier commit updates that commit's old deployment, so the newer commit's stays the
   latest one in GitHub, though it no longer runs.
 - An application is included by the annotation `notifications.argoproj.io/subscribe.on-deploy.github` in
   `apps/`. The template takes its repo's name from its own, with `canja-` for `lume-`.
@@ -213,7 +213,7 @@ Every repo's CI has its client ID and key from the organisation's secrets `CANJA
 
 | Commit | In |
 |---|---|
-| A deployable's version | `canja-infra`, `environments/production/<app>/values.yaml` |
+| The image a deployable runs | `canja-infra`, `environments/production/<app>/values.yaml` |
 | A task's status | `canja-backlog` |
 | Landing's fast-forwards | Every repo's `main` |
 
