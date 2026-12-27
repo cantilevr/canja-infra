@@ -473,8 +473,8 @@ token's value.
 
 ## Console
 
-Cloudflare Pages builds and serves Console: the project `lume-console`, in Terraform, built from
-`cantilevr/lume-console` through Cloudflare's GitHub app, with `main` as its production branch (doc-6,
+Cloudflare Pages builds and serves Console: the project `canja-console`, in Terraform, built from
+`cantilevr/canja-console` through Cloudflare's GitHub app, with `main` as its production branch (doc-6,
 Until staging exists). It runs `pnpm run build` on build image v3 and serves `dist`, at
 `console.lumeserve.com`, its custom domain, with a proxied CNAME to the project's `pages.dev` address.
 A branch or pull request gets a preview build at Cloudflare's own address.
@@ -491,16 +491,14 @@ A branch or pull request gets a preview build at Cloudflare's own address.
 
 Sentry's release is the commit, which Pages gives every build as `CF_PAGES_COMMIT_SHA`.
 
-A second project, `canja-console`, builds the same repo, by its new name `cantilevr/canja-console`, with
-the same settings and variables, and is served only at its own `pages.dev` address, until
-`console.lumeserve.com` moves to it and `lume-console` is deleted. A project's `pages.dev` address can't
-be changed, so the rename needs a new project. While both build the repo, each commit has two checks
-called "Cloudflare Pages", and the repo's GitHub deployment may record either.
+The project Console was served from before, `lume-console`, still builds the repo until it is deleted, with
+no domain. Until then each commit has two checks called "Cloudflare Pages", and the repo's GitHub
+deployment may record either.
 
 ## The site
 
-Cloudflare Pages builds and serves lume-site the same way: the project `lume-site`, built from
-`cantilevr/lume-site` with `main` as its production branch, running `pnpm run build` on build image v3
+Cloudflare Pages builds and serves canja-site the same way: the project `canja-site`, built from
+`cantilevr/canja-site` with `main` as its production branch, running `pnpm run build` on build image v3
 and serving `dist`, with its Pages Functions from `functions/`. It is served at `lumeserve.com`, its
 custom domain, with a proxied CNAME at the zone's apex to the project's `pages.dev` address, which
 Cloudflare flattens. A branch or pull request gets a preview build at Cloudflare's own address.
@@ -508,8 +506,7 @@ Cloudflare flattens. A branch or pull request gets a preview build at Cloudflare
 Its build variables are the same in production and preview: `NODE_VERSION`, `26`, and
 `pnpm_config__auth`, the secret Console's build gets. The site has no Sentry.
 
-`canja-site` builds `cantilevr/canja-site` beside `lume-site`, as `canja-console` does for Console,
-until `lumeserve.com` moves to it.
+The project the site was served from before, `lume-site`, also still builds the repo until it is deleted.
 
 `www.lumeserve.com` is a proxied CNAME to `lumeserve.com`, which nothing reaches: the zone's redirect
 rules, the ruleset `lume-redirects` in the `http_request_dynamic_redirect` phase, answer it with a 301

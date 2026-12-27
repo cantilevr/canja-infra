@@ -443,7 +443,7 @@ locals {
 resource "cloudflare_pages_domain" "console" {
   for_each     = local.console_domains
   account_id   = local.account_id
-  project_name = cloudflare_pages_project.console.name
+  project_name = cloudflare_pages_project.canja_console.name
   name         = each.value
 }
 
@@ -452,7 +452,7 @@ resource "cloudflare_dns_record" "console" {
   zone_id  = local.zone_id
   name     = each.value
   type     = "CNAME"
-  content  = cloudflare_pages_project.console.subdomain
+  content  = cloudflare_pages_project.canja_console.subdomain
   proxied  = true
   ttl      = 1
 }
@@ -536,7 +536,7 @@ locals {
 
 resource "cloudflare_pages_domain" "site" {
   account_id   = local.account_id
-  project_name = cloudflare_pages_project.site.name
+  project_name = cloudflare_pages_project.canja_site.name
   name         = "lumeserve.com"
 }
 
@@ -544,7 +544,7 @@ resource "cloudflare_dns_record" "site" {
   zone_id = local.zone_id
   name    = "lumeserve.com"
   type    = "CNAME"
-  content = cloudflare_pages_project.site.subdomain
+  content = cloudflare_pages_project.canja_site.subdomain
   proxied = true
   ttl     = 1
 }
