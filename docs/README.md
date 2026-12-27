@@ -172,7 +172,7 @@ them; `bootstrap/` creates `argocd`.
 | `cert-manager` | cert-manager, made by Argo CD | Its own |
 | `cloudflared` | cloudflared | `cloudflared-token` |
 | `monitoring` | Alloy, the Alloy Operator, kube-state-metrics and Node Exporter | `grafana-cloud` |
-| `argocd` | Argo CD, with ksops | `sops-age`; `lume-infra-repo`, the repository credential: `canja-bot`'s App id, installation id and key, so Argo CD can read this private repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
+| `argocd` | Argo CD, with ksops | `sops-age`; `lume-infra-repo`, the repository credential: `canja-bot`'s App id, installation id and key, so Argo CD can read this repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
 
 ## Credentials
 
