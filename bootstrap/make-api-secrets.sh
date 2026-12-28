@@ -12,12 +12,12 @@ tmp=$(mktemp "$out.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 hash=$(printf '%s' "$CANJA_API_KEY" | shasum -a 256 | cut -d' ' -f1)
 {
-  kubectl create secret generic lume-api-sops --namespace lume \
+  kubectl create secret generic canja-api-sops --namespace canja \
     --from-literal=CANJA_EMAIL_RESENDAPIKEY="$RESEND_API_KEY" \
     --from-literal=CANJA_ADMIN_APIKEYHASH="$hash" \
     --dry-run=client -o yaml
   echo '---'
-  kubectl create secret docker-registry ghcr-pull --namespace lume \
+  kubectl create secret docker-registry ghcr-pull --namespace canja \
     --docker-server=ghcr.io --docker-username="$user" --docker-password="$GHCR_TOKEN" \
     --dry-run=client -o yaml
 } | yq 'del(.metadata.creationTimestamp)' \

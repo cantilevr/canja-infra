@@ -1,5 +1,5 @@
 cluster:
-  name: lume
+  name: canja
 
 destinations:
   grafana-cloud-metrics:

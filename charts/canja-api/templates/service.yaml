@@ -1,12 +1,12 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: lume-api
+  name: canja-api
   labels:
-    {{- include "lume-api.labels" . | nindent 4 }}
+    {{- include "canja-api.labels" . | nindent 4 }}
 spec:
   selector:
-    {{- include "lume-api.selector" . | nindent 4 }}
+    {{- include "canja-api.selector" . | nindent 4 }}
   ports:
     - name: http
       port: 8080

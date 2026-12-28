@@ -1,13 +1,13 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
-  name: lume-db-nightly
+  name: canja-db-nightly
   labels:
-    app.kubernetes.io/name: lume-db
+    app.kubernetes.io/name: canja-db
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   cluster:
-    name: lume-db
+    name: canja-db
   schedule: {{ .Values.backups.schedule | quote }}
   immediate: true
   backupOwnerReference: self

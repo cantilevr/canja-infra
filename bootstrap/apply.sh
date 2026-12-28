@@ -24,4 +24,4 @@ SOPS_AGE_KEY_FILE="$key" sops -d environments/production/argo-cd/secrets.sops.ya
 kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=5m
 kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=5m
 
-helm template lume-root apps --namespace argocd | kubectl apply -f -
+helm template canja-root apps --namespace argocd | kubectl apply -f -

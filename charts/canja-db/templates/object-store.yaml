@@ -4,9 +4,9 @@
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
-  name: lume-db-backups
+  name: canja-db-backups
   labels:
-    app.kubernetes.io/name: lume-db
+    app.kubernetes.io/name: canja-db
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   retentionPolicy: {{ .Values.backups.retention | quote }}

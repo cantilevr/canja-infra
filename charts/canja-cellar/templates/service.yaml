@@ -1,12 +1,12 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: lume-cellar
+  name: canja-cellar
   labels:
-    {{- include "lume-cellar.labels" . | nindent 4 }}
+    {{- include "canja-cellar.labels" . | nindent 4 }}
 spec:
   selector:
-    {{- include "lume-cellar.selector" . | nindent 4 }}
+    {{- include "canja-cellar.selector" . | nindent 4 }}
   ports:
     - name: http
       port: 3000

@@ -85,11 +85,11 @@ locals {
   free_tier_used  = "max(last_over_time(grafanacloud_org_%s[7d])) / max(last_over_time(grafanacloud_org_%s[7d]))"
   uptime_checks = {
     "API" = {
-      job    = "lume-api-health"
+      job    = "canja-api-health"
       target = "https://api.canja.pt/health"
     }
-    "lume-cellar" = {
-      job    = "lume-cellar-health"
+    "canja-cellar" = {
+      job    = "canja-cellar-health"
       target = "https://garrafeira.canja.pt/health"
     }
   }
@@ -103,7 +103,7 @@ locals {
     }
     }, {
     "API keeps restarting" = {
-      expr      = "max(increase(kube_pod_container_status_restarts_total{namespace=\"lume\", container=\"lume-api\"}[15m]))"
+      expr      = "max(increase(kube_pod_container_status_restarts_total{namespace=\"canja\", container=\"canja-api\"}[15m]))"
       op        = "gt"
       threshold = 2.5
       for       = "0s"
@@ -125,15 +125,15 @@ locals {
     }
   })
   email_rules = {
-    "lume-cellar keeps restarting" = {
-      expr      = "max(increase(kube_pod_container_status_restarts_total{namespace=\"lume\", container=\"lume-cellar\"}[15m]))"
+    "canja-cellar keeps restarting" = {
+      expr      = "max(increase(kube_pod_container_status_restarts_total{namespace=\"canja\", container=\"canja-cellar\"}[15m]))"
       op        = "gt"
       threshold = 2.5
       for       = "0s"
-      summary   = "lume-cellar's pod restarted 3 times or more in 15 minutes"
+      summary   = "canja-cellar's pod restarted 3 times or more in 15 minutes"
     }
     "Errors rising" = {
-      expr      = "sum(rate(http_server_requests_seconds_count{namespace=\"lume\", status=~\"5..\"}[5m])) / sum(rate(http_server_requests_seconds_count{namespace=\"lume\"}[5m]))"
+      expr      = "sum(rate(http_server_requests_seconds_count{namespace=\"canja\", status=~\"5..\"}[5m])) / sum(rate(http_server_requests_seconds_count{namespace=\"canja\"}[5m]))"
       op        = "gt"
       threshold = 0.01
       for       = "15m"
@@ -168,7 +168,7 @@ locals {
       summary   = "The node's disk, which holds the database, is above 80%"
     }
     "Database busy" = {
-      expr      = "sum(rate(container_cpu_usage_seconds_total{namespace=\"lume\", container=\"postgres\"}[5m])) / count(node_cpu_seconds_total{mode=\"idle\"})"
+      expr      = "sum(rate(container_cpu_usage_seconds_total{namespace=\"canja\", container=\"postgres\"}[5m])) / count(node_cpu_seconds_total{mode=\"idle\"})"
       op        = "gt"
       threshold = 0.8
       for       = "30m"
@@ -224,6 +224,11 @@ resource "grafana_synthetic_monitoring_check" "health" {
 moved {
   from = grafana_synthetic_monitoring_check.api_health
   to   = grafana_synthetic_monitoring_check.health["API"]
+}
+
+moved {
+  from = grafana_synthetic_monitoring_check.health["lume-cellar"]
+  to   = grafana_synthetic_monitoring_check.health["canja-cellar"]
 }
 
 resource "grafana_oncall_escalation_chain" "urgent" {

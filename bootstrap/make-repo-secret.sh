@@ -8,7 +8,7 @@ private_key=${3:?usage: bootstrap/make-repo-secret.sh <app id> <installation id>
 cd "$(git rev-parse --show-toplevel)"
 
 out=environments/production/argo-cd/secrets.sops.yaml
-kubectl create secret generic lume-infra-repo --namespace argocd \
+kubectl create secret generic canja-infra-repo --namespace argocd \
   --from-literal=type=git \
   --from-literal=url=https://github.com/cantilevr/canja-infra \
   --from-literal=githubAppID="$app_id" \

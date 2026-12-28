@@ -1,5 +1,5 @@
 apiVersion: v2
-name: lume-api
-description: lume's API
+name: canja-api
+description: Canja's API
 type: application
 version: 0.1.0

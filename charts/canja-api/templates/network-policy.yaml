@@ -1,15 +1,15 @@
-# The API trusts CF-Connecting-IP: see docs/README.md, lume-api's configuration. The kubelet's probes
+# The API trusts CF-Connecting-IP: see docs/README.md, canja-api's configuration. The kubelet's probes
 # come from the node, which k3s always allows.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: lume-api
+  name: canja-api
   labels:
-    {{- include "lume-api.labels" . | nindent 4 }}
+    {{- include "canja-api.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      {{- include "lume-api.selector" . | nindent 6 }}
+      {{- include "canja-api.selector" . | nindent 6 }}
   policyTypes:
     - Ingress
   ingress:
@@ -19,7 +19,7 @@ spec:
               kubernetes.io/metadata.name: cloudflared
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: lume-cellar
+              app.kubernetes.io/name: canja-cellar
       ports:
         - port: 8080
     - from:

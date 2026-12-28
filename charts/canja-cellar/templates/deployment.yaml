@@ -4,9 +4,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: lume-cellar
+  name: canja-cellar
   labels:
-    {{- include "lume-cellar.labels" . | nindent 4 }}
+    {{- include "canja-cellar.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicas }}
   strategy:
@@ -16,11 +16,11 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      {{- include "lume-cellar.selector" . | nindent 6 }}
+      {{- include "canja-cellar.selector" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "lume-cellar.labels" . | nindent 8 }}
+        {{- include "canja-cellar.labels" . | nindent 8 }}
     spec:
       imagePullSecrets:
         - name: ghcr-pull
@@ -32,7 +32,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: lume-cellar
+        - name: canja-cellar
           image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
           ports:
             - name: http
@@ -44,7 +44,7 @@ spec:
             {{- end }}
           envFrom:
             - secretRef:
-                name: lume-cellar-terraform
+                name: canja-cellar-terraform
           startupProbe:
             httpGet:
               path: /health

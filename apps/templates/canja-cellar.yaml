@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: lume-api
+  name: canja-cellar
   namespace: argocd
   annotations:
     notifications.argoproj.io/subscribe.on-deploy.github: ""
@@ -10,18 +10,18 @@ spec:
   sources:
     - repoURL: {{ .Values.repoURL }}
       targetRevision: {{ .Values.targetRevision }}
-      path: charts/lume-api
+      path: charts/canja-cellar
       helm:
-        releaseName: lume-api
+        releaseName: canja-cellar
         valueFiles:
-          - $values/environments/production/canja-api/values.yaml
+          - $values/environments/production/canja-cellar/values.yaml
+    # Only for $values: canja-cellar has no hand-made secrets.
     - repoURL: {{ .Values.repoURL }}
       targetRevision: {{ .Values.targetRevision }}
       ref: values
-      path: environments/production/canja-api
   destination:
     server: https://kubernetes.default.svc
-    namespace: lume
+    namespace: canja
   syncPolicy:
     automated:
       prune: true
