@@ -542,23 +542,3 @@ resource "cloudflare_ruleset" "cache" {
     }
   }]
 }
-
-moved {
-  from = cloudflare_bot_management.lume
-  to   = cloudflare_bot_management.canja
-}
-
-moved {
-  from = cloudflare_email_routing_dns.lume
-  to   = cloudflare_email_routing_dns.canja
-}
-
-moved {
-  from = cloudflare_zero_trust_tunnel_cloudflared.lume
-  to   = cloudflare_zero_trust_tunnel_cloudflared.canja
-}
-
-moved {
-  from = cloudflare_zero_trust_tunnel_cloudflared_config.lume
-  to   = cloudflare_zero_trust_tunnel_cloudflared_config.canja
-}

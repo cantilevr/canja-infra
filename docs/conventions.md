@@ -19,7 +19,7 @@ The tools, the rules CI enforces, and how a task here is checked. What every Can
 | Terraform is valid | `terraform validate` |
 | Every chart renders and lints | `helm lint`, and `helm template` with production's values |
 | A hand-made secret is committed only encrypted | `scripts/check-sops.sh`: every document of every `secrets.sops.yaml` holds SOPS metadata and no plain values |
-| A new resource's name starts with `canja-`; one made before the rename starts with `lume-` | Review |
+| A resource's name starts with `canja-` | Review |
 | Every resource is in Terraform or a chart; nothing is created in a console by hand, except the one-time steps in the README | Review |
 | A comment says only what the code does not: a non-obvious constraint, a measured reason for an unusual choice, a pointer to the doc that explains it, or a script's usage. No narrating, no restating the line below, no doc block added for its own sake, no section banners; long reasoning goes in `docs/` and the comment points to it | Review |
 
