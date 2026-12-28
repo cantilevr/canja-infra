@@ -1,5 +1,5 @@
 global:
-  domain: argocd.lumeserve.com
+  domain: argocd.canja.pt
 
 dex:
   enabled: false

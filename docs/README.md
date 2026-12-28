@@ -29,7 +29,7 @@ values in `environments/production/`:
 
 | Piece | Does |
 |---|---|
-| Argo CD, with ksops | Syncs the cluster from this repo, decrypting SOPS files, and shows `lume-api`'s and `lume-cellar`'s deploys in GitHub (see Deploys in GitHub); its UI is at `argocd.lumeserve.com` (see Argo CD's UI) |
+| Argo CD, with ksops | Syncs the cluster from this repo, decrypting SOPS files, and shows `lume-api`'s and `lume-cellar`'s deploys in GitHub (see Deploys in GitHub); its UI is at `argocd.canja.pt` (see Argo CD's UI) |
 | CloudNativePG | The operator that runs Postgres (see The database), in `cnpg-system` |
 | The Barman Cloud plugin | CloudNativePG's plugin that backs the database up to R2 (see The database), in `cnpg-system`, next to the operator |
 | cert-manager | Issues the certificates the plugin and the operator talk over, with the plugin chart's own self-signed issuer, in `cert-manager` |
@@ -83,11 +83,14 @@ These are yours: an agent never runs them.
 
 Accounts and keys, before any task:
 
-- `lumeserve.com`'s nameservers pointed to Cloudflare.
+- `canja.pt`, registered at Dynadot, added to Cloudflare, with the records Cloudflare copies from Dynadot
+  deleted and its nameservers at Dynadot pointed to Cloudflare's.
 - The Hetzner Cloud account, its project `lume`, and a read and write API token for it.
-- Resend's domain and an API key; the Sentry organisation, EU region; the Grafana Cloud stack, EU
-  region; Grafana IRM on your phone, with its default and important notification rules set to a mobile
-  push (Terraform can't set them with a service account); the Renovate app on the organisation.
+- Resend's domain, `canja.pt`, in its Ireland region, and an API key. Its records go in the zone by hand,
+  not proxied, since Resend verifies the domain by them; Terraform then imports them.
+- The Sentry organisation, EU region; the Grafana Cloud stack, EU region; Grafana IRM on your phone,
+  with its default and important notification rules set to a mobile push (Terraform can't set them with
+  a service account); the Renovate app on the organisation.
 - `canja-bot` (see The GitHub App); `canja-backlog`'s Actions access set to "Accessible from
   repositories in the `cantilevr` organization", so its reusable workflow can be called.
 - A `read:packages` token, in the organisation's secret `PACKAGES_READ_TOKEN` (see Credentials) and in
@@ -187,12 +190,12 @@ organisation's secrets reach public repos only.
 |---|---|
 | `HCLOUD_TOKEN` | A read and write API token of the Hetzner Cloud project `lume` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | The state bucket |
-| `CLOUDFLARE_API_TOKEN` | For `lumeserve.com`: Zone Settings, DNS, SSL and Certificates (which revoked the origin certificate), Single Redirect (the site's `www` redirect), Cache Rules (lume-cellar's resized photos), Zone WAF (the rate limiting rule), Bot Management (the bot protections, off) and Email Routing Rules, all edit; for the account: Cloudflare Pages, Workers R2 Storage and Account API Tokens (the files bucket's keys), Cloudflare Tunnel, Email Routing Addresses, and Access: Apps and Policies and Access: Identity Providers (Argo CD's UI), edit |
+| `CLOUDFLARE_API_TOKEN` | For `canja.pt`: Zone Settings, DNS, SSL and Certificates (which revoked the origin certificate), Single Redirect (the site's `www` redirect), Cache Rules (lume-cellar's resized photos), Zone WAF (the rate limiting rule), Bot Management (the bot protections, off) and Email Routing Rules, all edit; for the account: Cloudflare Pages, Workers R2 Storage and Account API Tokens (the files bucket's keys), Cloudflare Tunnel, Email Routing Addresses, and Access: Apps and Policies and Access: Identity Providers (Argo CD's UI), edit |
 | `GRAFANA_CLOUD_TOKEN` | A Grafana Cloud access policy token that can read the stack, create access policies and their tokens (Alloy's, synthetic monitoring's), and create the stack's service account `lume-terraform`, which manages the alerts (see Alerts) |
 | `SENTRY_AUTH_TOKEN` | A Sentry user auth token with `project:admin`, `org:read` and `alerts:write`, for the projects, their keys, and the alerts; an organisation token can't take `project:admin` |
 | `PACKAGES_READ_TOKEN` | The `read:packages` token, handed to Console's and the site's Pages builds through the Terraform variable `packages_read_token` |
 | `CANJA_BOT_CLIENT_ID`, `CANJA_BOT_PRIVATE_KEY` | `canja-bot`, for the pull request comments |
-| `ALERT_EMAIL` | The address alerts that aren't urgent are emailed to, and `privacidade@lumeserve.com` is forwarded to |
+| `ALERT_EMAIL` | The address alerts that aren't urgent are emailed to, and `privacidade@canja.pt` is forwarded to |
 | `ARGOCD_EMAIL` | The only address Cloudflare Access lets into Argo CD's UI, handed to Terraform as `argocd_email`, which is sensitive |
 
 Terraform signs its own client certificate for the cluster (see Hetzner Cloud), so CI holds no kubeconfig. The address
@@ -221,8 +224,8 @@ Every repo's CI has its client ID and key from the organisation's secrets `CANJA
 
 Canja runs on one Hetzner Cloud server running k3s, in the project `lume`, which you made by hand
 (One-time steps). There is no load balancer and no Ingress: the Cloudflare tunnel routes
-`api.lumeserve.com` straight to `lume-api`'s Service, `cellar.lumeserve.com` to `lume-cellar`'s, and
-`argocd.lumeserve.com` to Argo CD's (see The tunnel). DigitalOcean, where it ran before, is gone.
+`api.canja.pt` straight to `lume-api`'s Service, `garrafeira.canja.pt` to `lume-cellar`'s, and
+`argocd.canja.pt` to Argo CD's (see The tunnel). DigitalOcean, where it ran before, is gone.
 
 | Piece | Is |
 |---|---|
@@ -336,7 +339,7 @@ environment variables under the names it gives, from `values.yaml`'s `env` and f
 
 | From | Settings |
 |---|---|
-| `values.yaml` | `CANJA_API_URL`, the API's Service, `http://lume-api.lume.svc.cluster.local:8080`, so its calls never leave the cluster; `SITE_URL`, `https://cellar.lumeserve.com`; `SENTRY_ENVIRONMENT`, `production` |
+| `values.yaml` | `CANJA_API_URL`, the API's Service, `http://lume-api.lume.svc.cluster.local:8080`, so its calls never leave the cluster; `SITE_URL`, `https://garrafeira.canja.pt`; `SENTRY_ENVIRONMENT`, `production` |
 | Terraform's Secret | `SENTRY_DSN`, the Sentry project `canja-cellar`'s public DSN |
 
 lume-cellar has no hand-made secret, so its application's only other source is the repo itself, for
@@ -351,7 +354,7 @@ JSON log lines reach Loki as every pod's do (see Monitoring). A new setting goes
 and its value into `environments/production/canja-cellar/`, in a `canja-infra` task the app's task
 depends on.
 
-Cloudflare keeps lume-cellar's resized photos, `/_next/image` on `cellar.lumeserve.com`, for up to 30
+Cloudflare keeps lume-cellar's resized photos, `/_next/image` on `garrafeira.canja.pt`, for up to 30
 days, as its `minimumCacheTTL` says: the zone's cache rules, the ruleset `lume-cache` in the
 `http_request_cache_settings` phase, make that path cacheable, since Cloudflare doesn't cache a path with
 no file extension by default, and set its edge TTL to 30 days whatever the origin's `Cache-Control` says;
@@ -362,28 +365,27 @@ Browser Cache TTL as its minimum. A new cache rule is a new rule there.
 
 ## The zone
 
-`lumeserve.com`'s zone was made by hand (One-time steps); Terraform reads it and holds its settings and
+`canja.pt`'s zone was made by hand (One-time steps); Terraform reads it and holds its settings and
 records.
 
 | Setting | Value |
 |---|---|
-| SSL | Full (strict): Cloudflare reaches an origin over TLS and checks its certificate. It applies to `lumeserve.com` and `console` (Pages) and `files` (R2); `api`, `cellar` and `argocd` come through the tunnel (see The tunnel) |
+| SSL | Full (strict): Cloudflare reaches an origin over TLS and checks its certificate. It applies to `canja.pt` and `console` (Pages) and `files` (R2); `api`, `garrafeira` and `argocd` come through the tunnel (see The tunnel) |
 | Always Use HTTPS | On |
 | Minimum TLS version | 1.2 |
 | Browser Integrity Check | Off (see Floods and bots) |
 
-Resend's records, for sending as `no-reply@lumeserve.com`: CNAMEs on `send` and `rsend`, and a DKIM
+Resend's records, for sending as `no-reply@canja.pt`: CNAMEs on `send` and `rsend`, and a DKIM
 TXT on `resend._domainkey`, their values in `resend.auto.tfvars`; and a DMARC TXT on `_dmarc`,
 `p=none`, which only reports. None is proxied. If Resend's records change, copy the new values into
 `resend.auto.tfvars`.
 
-Canja receives mail through Cloudflare Email Routing, on for the zone. Terraform holds it as
-`cloudflare_email_routing_dns`, imported since it was already on, so Terraform doesn't notice if it is
-turned off. It has no name: Cloudflare takes a name as a subdomain, and refuses the apex's (code 2007);
-with none, creating it turns Email Routing on for the apex, as Cloudflare's support answered in
-cloudflare/terraform-provider-cloudflare#5890. Cloudflare adds and locks its own records (the MX records
+Canja receives mail through Cloudflare Email Routing, which Terraform turns on for the zone with
+`cloudflare_email_routing_dns`, though it doesn't notice if it is turned off. It has no name: Cloudflare
+takes a name as a subdomain, and refuses the apex's (code 2007); with none, creating it turns Email Routing on for the apex, as Cloudflare's support
+answered in cloudflare/terraform-provider-cloudflare#5890. Cloudflare adds and locks its own records (the MX records
 and SPF TXT at the apex, and a DKIM TXT on a `_domainkey` name of its own), so they aren't written in
-Terraform. One rule, `lume-privacidade`, forwards `privacidade@lumeserve.com`, Canja's contact address in
+Terraform. One rule, `lume-privacidade`, forwards `privacidade@canja.pt`, Canja's contact address in
 the legal texts, to `ALERT_EMAIL`, the one destination address, which Cloudflare forwards to only once it
 is verified (One-time steps). Changing `ALERT_EMAIL` replaces the destination with a new one, which
 nothing reaches until its link is clicked too. There is no catch-all: mail to any other address bounces.
@@ -400,7 +402,7 @@ so 300 in 10 seconds is well over what `lume-api` lets any one caller make (100 
 person).
 
 The Free plan allows one rule, which can't match a host, so it matches every path in the zone: every
-proxied host, `api`, `cellar` and `argocd` through the tunnel, `console` and the site (`lumeserve.com` and
+proxied host, `api`, `garrafeira` and `argocd` through the tunnel, `console` and the site (`canja.pt` and
 `www`) on Pages, and `files` on R2. Ordinary use there never comes near it: a Cellar page and its photos
 from `files`, or Console's and the site's static files, come to tens of requests a load; a buyer's whole
 office behind one address would have to load a page every few seconds together to reach it. Cloudflare
@@ -415,15 +417,15 @@ Anthropic's, OpenAI's, Google's and the rest) and of content bots (`content_bots
 
 ## The tunnel
 
-`api.lumeserve.com` reaches `lume-api`, `cellar.lumeserve.com` reaches `lume-cellar`, and
-`argocd.lumeserve.com` reaches Argo CD's UI, behind Cloudflare Access (see Argo CD's UI), through a
+`api.canja.pt` reaches `lume-api`, `garrafeira.canja.pt` reaches `lume-cellar`, and
+`argocd.canja.pt` reaches Argo CD's UI, behind Cloudflare Access (see Argo CD's UI), through a
 Cloudflare Tunnel, `lume-tunnel`, so nothing in the cluster accepts a connection from the internet (the
 firewall lets in only the Kubernetes API). Terraform holds the tunnel and its configuration, which
-Cloudflare keeps (`config_src = "cloudflare"`): `api.lumeserve.com` goes to
-`http://lume-api.lume.svc.cluster.local:8080`, `cellar.lumeserve.com` to
-`http://lume-cellar.lume.svc.cluster.local:3000`, `argocd.lumeserve.com` to
+Cloudflare keeps (`config_src = "cloudflare"`): `api.canja.pt` goes to
+`http://lume-api.lume.svc.cluster.local:8080`, `garrafeira.canja.pt` to
+`http://lume-cellar.lume.svc.cluster.local:3000`, `argocd.canja.pt` to
 `http://argocd-server.argocd.svc.cluster.local:80`, and any other hostname gets a 404. The `api`,
-`cellar` and `argocd` records are proxied CNAMEs to `<tunnel id>.cfargotunnel.com`. A new public hostname is a new
+`garrafeira` and `argocd` records are proxied CNAMEs to `<tunnel id>.cfargotunnel.com`. A new public hostname is a new
 rule there, before the 404, and a new record.
 
 cloudflared, two replicas from `charts/cloudflared` with the image's tag pinned in
@@ -433,12 +435,12 @@ once it holds a connection to Cloudflare (`/ready` on its metrics port, 2000), a
 loses it for 30 seconds; it asks for 20m of CPU and 64 Mi, with 128 Mi as its limit. Each replica holds
 its own connections, and either one's can carry requests, so the API and lume-cellar keep answering
 while one restarts. It has no service account token, since it never calls Kubernetes. Behind the
-tunnel, Cloudflare still terminates TLS for `api`, `cellar` and `argocd`; the zone's Full (strict) setting
+tunnel, Cloudflare still terminates TLS for `api`, `garrafeira` and `argocd`; the zone's Full (strict) setting
 doesn't apply to them, since no origin certificate is involved.
 
 ## Argo CD's UI
 
-`argocd.lumeserve.com` shows every application, with the revision it synced, its health, and why a sync
+`argocd.canja.pt` shows every application, with the revision it synced, its health, and why a sync
 failed. There are two sign-ins:
 
 1. Cloudflare Access, at the edge, lets in only `ARGOCD_EMAIL`, with a code Cloudflare emails to it. A
@@ -459,9 +461,9 @@ front.
 ## Files
 
 One R2 bucket for files, `lume-files`, in Terraform, in R2's EU jurisdiction: public, read at
-`files.lumeserve.com`, its custom domain in Cloudflare, with minimum TLS 1.2; its `r2.dev` address is
+`files.canja.pt`, its custom domain in Cloudflare, with minimum TLS 1.2; its `r2.dev` address is
 off. Apps upload to it through presigned URLs at R2's S3 address, allowed from Console's address,
-`console.lumeserve.com`, by its CORS rule: `PUT`, with `Content-Type`. Its lifecycle rules delete what
+`console.canja.pt`, by its CORS rule: `PUT`, with `Content-Type`. Its lifecycle rules delete what
 is under `pending/` after a day, and abort multipart uploads after 7 days, the rule R2 gives every
 bucket, kept since Terraform owns all of them. R2's S3 address,
 `https://<account id>.eu.r2.cloudflarestorage.com`, is the Terraform output `r2_endpoint`, given to the
@@ -476,17 +478,17 @@ token's value.
 Cloudflare Pages builds and serves Console: the project `canja-console`, in Terraform, built from
 `cantilevr/canja-console` through Cloudflare's GitHub app, with `main` as its production branch (doc-6,
 Until staging exists). It runs `pnpm run build` on build image v3 and serves `dist`, at
-`console.lumeserve.com`, its custom domain, with a proxied CNAME to the project's `pages.dev` address.
+`console.canja.pt`, its custom domain, with a proxied CNAME to the project's `pages.dev` address.
 A branch or pull request gets a preview build at Cloudflare's own address.
 
 | Build variable | Production | Preview |
 |---|---|---|
 | `NODE_VERSION` | `26` | `26` |
-| `VITE_API_URL` | `https://api.lumeserve.com` | The same |
+| `VITE_API_URL` | `https://api.canja.pt` | The same |
 | `VITE_SENTRY_DSN` | The output `console_sentry_dsn` | Not set, so previews send nothing to Sentry |
 | `VITE_SENTRY_ENVIRONMENT` | `production` | `preview` |
 | `UPLOAD_ORIGIN` | The output `r2_endpoint` | The same |
-| `FILES_ORIGIN` | `https://files.lumeserve.com` | The same |
+| `FILES_ORIGIN` | `https://files.canja.pt` | The same |
 | `pnpm_config__auth` | A secret, `{"https://npm.pkg.github.com":{"@cantilevr":{"authToken":"<the read:packages token>"}}}`, so pnpm installs `@cantilevr` packages: pnpm reads registry tokens from the environment, never from the repo's `.npmrc` | The same |
 
 Sentry's release is the commit, which Pages gives every build as `CF_PAGES_COMMIT_SHA`.
@@ -495,16 +497,16 @@ Sentry's release is the commit, which Pages gives every build as `CF_PAGES_COMMI
 
 Cloudflare Pages builds and serves canja-site the same way: the project `canja-site`, built from
 `cantilevr/canja-site` with `main` as its production branch, running `pnpm run build` on build image v3
-and serving `dist`, with its Pages Functions from `functions/`. It is served at `lumeserve.com`, its
+and serving `dist`, with its Pages Functions from `functions/`. It is served at `canja.pt`, its
 custom domain, with a proxied CNAME at the zone's apex to the project's `pages.dev` address, which
 Cloudflare flattens. A branch or pull request gets a preview build at Cloudflare's own address.
 
 Its build variables are the same in production and preview: `NODE_VERSION`, `26`, and
 `pnpm_config__auth`, the secret Console's build gets. The site has no Sentry.
 
-`www.lumeserve.com` is a proxied CNAME to `lumeserve.com`, which nothing reaches: the zone's redirect
+`www.canja.pt` is a proxied CNAME to `canja.pt`, which nothing reaches: the zone's redirect
 rules, the ruleset `lume-redirects` in the `http_request_dynamic_redirect` phase, answer it with a 301
-to `https://lumeserve.com` with the same path and query string. A new redirect is a new rule there.
+to `https://canja.pt` with the same path and query string. A new redirect is a new rule there.
 
 ## Monitoring
 
@@ -545,8 +547,8 @@ provider manages synthetic monitoring, with the access token of `grafana_synthet
 which publishes its results through the access policy `lume-synthetic-monitoring`.
 
 - **The uptime checks**, one per app in `uptime_checks`: `lume-api-health`,
-  `GET https://api.lumeserve.com/health`, and `lume-cellar-health`,
-  `GET https://cellar.lumeserve.com/health`, each every 4 minutes from Frankfurt (probe 22) and London
+  `GET https://api.canja.pt/health`, and `lume-cellar-health`,
+  `GET https://garrafeira.canja.pt/health`, each every 4 minutes from Frankfurt (probe 22) and London
   (21), failing on anything but a 2xx over TLS. Grafana's checks page shows 22,320 runs a month each,
   44,640 together, of the free tier's 100,000; but its quota counted the API's check alone, every 2
   minutes, as 86,400 when it refused lume-cellar's, twice what that page showed for it. By the quota's

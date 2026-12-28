@@ -2,7 +2,7 @@ provider "cloudflare" {}
 
 data "cloudflare_zone" "lume" {
   filter = {
-    name = "lumeserve.com"
+    name = "canja.pt"
   }
 }
 
@@ -73,27 +73,43 @@ resource "cloudflare_ruleset" "rate_limits" {
   }]
 }
 
-resource "cloudflare_dns_record" "resend_send" {
+# Resend's records were added by hand, to verify the domain (docs/README.md, One-time steps).
+import {
+  to = cloudflare_dns_record.canja_resend_send
+  id = "${local.zone_id}/7b485fa3c18a8fdad082a41365e2c58b"
+}
+
+import {
+  to = cloudflare_dns_record.canja_resend_rsend
+  id = "${local.zone_id}/d40622344bf2dcba0a94ead248a1f6bc"
+}
+
+import {
+  to = cloudflare_dns_record.canja_resend_dkim
+  id = "${local.zone_id}/a7765ff3c0b3a91f07c31d56f8a0101f"
+}
+
+resource "cloudflare_dns_record" "canja_resend_send" {
   zone_id = local.zone_id
-  name    = "send.lumeserve.com"
+  name    = "send.canja.pt"
   type    = "CNAME"
   content = var.resend_send
   proxied = false
   ttl     = 1
 }
 
-resource "cloudflare_dns_record" "resend_rsend" {
+resource "cloudflare_dns_record" "canja_resend_rsend" {
   zone_id = local.zone_id
-  name    = "rsend.lumeserve.com"
+  name    = "rsend.canja.pt"
   type    = "CNAME"
   content = var.resend_rsend
   proxied = false
   ttl     = 1
 }
 
-resource "cloudflare_dns_record" "resend_dkim" {
+resource "cloudflare_dns_record" "canja_resend_dkim" {
   zone_id = local.zone_id
-  name    = "resend._domainkey.lumeserve.com"
+  name    = "resend._domainkey.canja.pt"
   type    = "TXT"
   content = "\"${var.resend_dkim}\""
   ttl     = 1
@@ -101,15 +117,10 @@ resource "cloudflare_dns_record" "resend_dkim" {
 
 resource "cloudflare_dns_record" "dmarc" {
   zone_id = local.zone_id
-  name    = "_dmarc.lumeserve.com"
+  name    = "_dmarc.canja.pt"
   type    = "TXT"
   content = "\"v=DMARC1; p=none;\""
   ttl     = 1
-}
-
-import {
-  to = cloudflare_email_routing_dns.lume
-  id = local.zone_id
 }
 
 # No name: Cloudflare takes a name as a subdomain to enable, and refuses the apex (code 2007).
@@ -130,7 +141,7 @@ resource "cloudflare_email_routing_rule" "privacidade" {
   matchers = [{
     type  = "literal"
     field = "to"
-    value = "privacidade@lumeserve.com"
+    value = "privacidade@canja.pt"
   }]
 
   actions = [{
@@ -154,15 +165,15 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lume" {
   config = {
     ingress = [
       {
-        hostname = "api.lumeserve.com"
+        hostname = "api.canja.pt"
         service  = "http://lume-api.lume.svc.cluster.local:8080"
       },
       {
-        hostname = "cellar.lumeserve.com"
+        hostname = "garrafeira.canja.pt"
         service  = "http://lume-cellar.lume.svc.cluster.local:3000"
       },
       {
-        hostname = "argocd.lumeserve.com"
+        hostname = "argocd.canja.pt"
         service  = "http://argocd-server.argocd.svc.cluster.local:80"
       },
       {
@@ -179,7 +190,7 @@ data "cloudflare_zero_trust_tunnel_cloudflared_token" "lume" {
 
 resource "cloudflare_dns_record" "api" {
   zone_id = local.zone_id
-  name    = "api.lumeserve.com"
+  name    = "api.canja.pt"
   type    = "CNAME"
   content = "${cloudflare_zero_trust_tunnel_cloudflared.lume.id}.cfargotunnel.com"
   proxied = true
@@ -188,7 +199,7 @@ resource "cloudflare_dns_record" "api" {
 
 resource "cloudflare_dns_record" "cellar" {
   zone_id = local.zone_id
-  name    = "cellar.lumeserve.com"
+  name    = "garrafeira.canja.pt"
   type    = "CNAME"
   content = "${cloudflare_zero_trust_tunnel_cloudflared.lume.id}.cfargotunnel.com"
   proxied = true
@@ -216,7 +227,7 @@ resource "cloudflare_zero_trust_access_application" "argocd" {
   account_id       = local.account_id
   name             = "lume-argocd"
   type             = "self_hosted"
-  domain           = "argocd.lumeserve.com"
+  domain           = "argocd.canja.pt"
   allowed_idps     = [cloudflare_zero_trust_access_identity_provider.email_code.id]
   session_duration = "24h"
 
@@ -228,7 +239,7 @@ resource "cloudflare_zero_trust_access_application" "argocd" {
 
 resource "cloudflare_dns_record" "argocd" {
   zone_id = local.zone_id
-  name    = "argocd.lumeserve.com"
+  name    = "argocd.canja.pt"
   type    = "CNAME"
   content = "${cloudflare_zero_trust_tunnel_cloudflared.lume.id}.cfargotunnel.com"
   proxied = true
@@ -249,7 +260,7 @@ resource "cloudflare_r2_custom_domain" "files" {
   bucket_name  = cloudflare_r2_bucket.files.name
   jurisdiction = cloudflare_r2_bucket.files.jurisdiction
   zone_id      = local.zone_id
-  domain       = "files.lumeserve.com"
+  domain       = "files.canja.pt"
   enabled      = true
   min_tls      = "1.2"
 }
@@ -325,9 +336,9 @@ locals {
 
   console_env_vars = {
     NODE_VERSION      = { type = "plain_text", value = "26" }
-    VITE_API_URL      = { type = "plain_text", value = "https://api.lumeserve.com" }
+    VITE_API_URL      = { type = "plain_text", value = "https://api.canja.pt" }
     UPLOAD_ORIGIN     = { type = "plain_text", value = local.r2_endpoint }
-    FILES_ORIGIN      = { type = "plain_text", value = "https://files.lumeserve.com" }
+    FILES_ORIGIN      = { type = "plain_text", value = "https://files.canja.pt" }
     pnpm_config__auth = local.pnpm_auth
   }
 }
@@ -397,7 +408,7 @@ resource "cloudflare_pages_project" "canja_console" {
 }
 
 locals {
-  console_domains = toset(["console.lumeserve.com"])
+  console_domains = toset(["console.canja.pt"])
 }
 
 resource "cloudflare_pages_domain" "console" {
@@ -462,12 +473,12 @@ locals {
 resource "cloudflare_pages_domain" "site" {
   account_id   = local.account_id
   project_name = cloudflare_pages_project.canja_site.name
-  name         = "lumeserve.com"
+  name         = "canja.pt"
 }
 
 resource "cloudflare_dns_record" "site" {
   zone_id = local.zone_id
-  name    = "lumeserve.com"
+  name    = "canja.pt"
   type    = "CNAME"
   content = cloudflare_pages_project.canja_site.subdomain
   proxied = true
@@ -477,9 +488,9 @@ resource "cloudflare_dns_record" "site" {
 # Proxied so the redirect rule below answers it; nothing behind it is ever reached.
 resource "cloudflare_dns_record" "www" {
   zone_id = local.zone_id
-  name    = "www.lumeserve.com"
+  name    = "www.canja.pt"
   type    = "CNAME"
-  content = "lumeserve.com"
+  content = "canja.pt"
   proxied = true
   ttl     = 1
 }
@@ -492,15 +503,15 @@ resource "cloudflare_ruleset" "redirects" {
 
   rules = [{
     ref         = "www_to_apex"
-    description = "www.lumeserve.com to lumeserve.com, same path and query"
-    expression  = "http.host eq \"www.lumeserve.com\""
+    description = "www.canja.pt to canja.pt, same path and query"
+    expression  = "http.host eq \"www.canja.pt\""
     action      = "redirect"
     action_parameters = {
       from_value = {
         status_code           = 301
         preserve_query_string = true
         target_url = {
-          expression = "concat(\"https://lumeserve.com\", http.request.uri.path)"
+          expression = "concat(\"https://canja.pt\", http.request.uri.path)"
         }
       }
     }
@@ -516,7 +527,7 @@ resource "cloudflare_ruleset" "cache" {
   rules = [{
     ref         = "cellar_resized_photos"
     description = "lume-cellar's resized photos, fresh for 30 days; errors never kept"
-    expression  = "http.host eq \"cellar.lumeserve.com\" and http.request.uri.path eq \"/_next/image\""
+    expression  = "http.host eq \"garrafeira.canja.pt\" and http.request.uri.path eq \"/_next/image\""
     action      = "set_cache_settings"
     action_parameters = {
       cache = true

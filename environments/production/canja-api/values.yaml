@@ -4,14 +4,14 @@ image:
 config:
   spring.datasource.url: jdbc:postgresql://lume-db-rw:5432/lume?sslmode=require
   canja.email.sender: resend
-  canja.email.from: lume <no-reply@lumeserve.com>
-  canja.web.sign-in-url: https://console.lumeserve.com/sign-in
-  canja.web.allowed-origin: https://console.lumeserve.com
-  canja.web.cookie-domain: .lumeserve.com
-  canja.oauth.issuer: https://api.lumeserve.com
-  canja.oauth.connect-url: https://console.lumeserve.com/connect
+  canja.email.from: Canja <no-reply@canja.pt>
+  canja.web.sign-in-url: https://console.canja.pt/sign-in
+  canja.web.allowed-origin: https://console.canja.pt
+  canja.web.cookie-domain: .canja.pt
+  canja.oauth.issuer: https://api.canja.pt
+  canja.oauth.connect-url: https://console.canja.pt/connect
   canja.files.bucket: lume-files
   canja.files.endpoint: https://eb8ff1aa6ee6b3d8f491b09af22e8f6c.eu.r2.cloudflarestorage.com
-  canja.files.public-base-url: https://files.lumeserve.com
+  canja.files.public-base-url: https://files.canja.pt
   sentry.environment: production
   management.opentelemetry.tracing.export.otlp.endpoint: http://k8s-monitoring-alloy.monitoring.svc.cluster.local:4318/v1/traces
