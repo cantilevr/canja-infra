@@ -562,8 +562,12 @@ which publishes its results through the access policy `canja-synthetic-monitorin
 - **The rules**, in the folder `canja-alerts`, evaluated every minute, in two groups, `canja-urgent` and
   `canja-email`, after their `level`. A rule with no data is OK. One whose query fails raises a
   `DatasourceError` with the rule's labels, so it goes where the rule would: an urgent rule's pages too.
-- The IRM integration's link pages whoever is on its escalation chain, with no other credential, and this
-  repo's plans are public: it is marked `sensitive` where the contact point uses it.
+- **This repo's plans are public, and the Grafana provider doesn't hide two values that work on their own**:
+  the IRM integration's `link`, which pages whoever is on its escalation chain, and the synthetic
+  monitoring installation's `sm_access_token`, which can change or delete the checks. The contact point
+  marks the link `sensitive`, but a plan that replaces or deletes either resource still prints its value,
+  in the pull request's comment and the run's log. Rotating synthetic monitoring's publishing key replaces
+  its installation. Such a pull request lands at once, or its comment and log are deleted until it does.
 - `grafana.stack` authenticates with `canja-terraform`'s token from Terraform's state: revoking or
   replacing that token outside Terraform breaks every plan until a targeted apply makes a new one.
 
