@@ -3,5 +3,5 @@ image:
 
 env:
   CANJA_API_URL: http://lume-api.lume.svc.cluster.local:8080
-  SITE_URL: https://cellar.lumeserve.com
+  SITE_URL: https://garrafeira.canja.pt
   SENTRY_ENVIRONMENT: production

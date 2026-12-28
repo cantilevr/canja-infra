@@ -86,11 +86,11 @@ locals {
   uptime_checks = {
     "API" = {
       job    = "lume-api-health"
-      target = "https://api.lumeserve.com/health"
+      target = "https://api.canja.pt/health"
     }
     "lume-cellar" = {
       job    = "lume-cellar-health"
-      target = "https://cellar.lumeserve.com/health"
+      target = "https://garrafeira.canja.pt/health"
     }
   }
   urgent_rules = merge({
