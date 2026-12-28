@@ -52,6 +52,12 @@ resource "cloudflare_bot_management" "lume" {
   }
 }
 
+# canja.pt came with its own rate limiting ruleset, and the zone can have only one.
+import {
+  to = cloudflare_ruleset.rate_limits
+  id = "zones/${local.zone_id}/145638e13c96417b92480c4881400bf6"
+}
+
 # The Free plan allows one rule, which can't match a host, so it covers the whole zone (docs/README.md, The zone).
 resource "cloudflare_ruleset" "rate_limits" {
   zone_id = local.zone_id
