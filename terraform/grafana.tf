@@ -63,69 +63,13 @@ resource "grafana_synthetic_monitoring_installation" "canja" {
   metrics_publisher_key = grafana_cloud_access_policy_token.canja_synthetic_monitoring.token
 }
 
-# Grafana can't rename these. The canja ones above take over; these go in a second landing.
-resource "grafana_cloud_access_policy" "alloy" {
-  region       = data.grafana_cloud_stack.canja.region_slug
-  name         = "lume-alloy"
-  display_name = "lume-alloy"
-  scopes       = ["metrics:write", "logs:write", "traces:write"]
-
-  realm {
-    type       = "stack"
-    identifier = data.grafana_cloud_stack.canja.id
-  }
-}
-
-resource "grafana_cloud_access_policy_token" "alloy" {
-  region           = data.grafana_cloud_stack.canja.region_slug
-  access_policy_id = grafana_cloud_access_policy.alloy.policy_id
-  name             = "lume-alloy"
-  display_name     = "lume-alloy"
-}
-
-resource "grafana_cloud_stack_service_account" "terraform" {
-  stack_slug = data.grafana_cloud_stack.canja.slug
-  name       = "lume-terraform"
-  role       = "Admin"
-}
-
-resource "grafana_cloud_stack_service_account_token" "terraform" {
-  stack_slug         = data.grafana_cloud_stack.canja.slug
-  service_account_id = grafana_cloud_stack_service_account.terraform.id
-  name               = "lume-terraform"
-}
-
-resource "grafana_cloud_access_policy" "synthetic_monitoring" {
-  region       = data.grafana_cloud_stack.canja.region_slug
-  name         = "lume-synthetic-monitoring"
-  display_name = "lume-synthetic-monitoring"
-  scopes       = ["metrics:write", "logs:write", "traces:write", "stacks:read"]
-
-  realm {
-    type       = "stack"
-    identifier = data.grafana_cloud_stack.canja.id
-  }
-}
-
-resource "grafana_cloud_access_policy_token" "synthetic_monitoring" {
-  region           = data.grafana_cloud_stack.canja.region_slug
-  access_policy_id = grafana_cloud_access_policy.synthetic_monitoring.policy_id
-  name             = "lume-synthetic-monitoring"
-  display_name     = "lume-synthetic-monitoring"
-}
-
-resource "grafana_synthetic_monitoring_installation" "lume" {
-  stack_id              = data.grafana_cloud_stack.canja.id
-  metrics_publisher_key = grafana_cloud_access_policy_token.synthetic_monitoring.token
-}
-
 provider "grafana" {
   alias           = "stack"
   url             = data.grafana_cloud_stack.canja.url
-  auth            = grafana_cloud_stack_service_account_token.terraform.key
+  auth            = grafana_cloud_stack_service_account_token.canja_terraform.key
   stack_id        = tonumber(data.grafana_cloud_stack.canja.id)
-  sm_url          = grafana_synthetic_monitoring_installation.lume.stack_sm_api_url
-  sm_access_token = grafana_synthetic_monitoring_installation.lume.sm_access_token
+  sm_url          = grafana_synthetic_monitoring_installation.canja.stack_sm_api_url
+  sm_access_token = grafana_synthetic_monitoring_installation.canja.sm_access_token
 }
 
 locals {
@@ -277,16 +221,6 @@ resource "grafana_synthetic_monitoring_check" "health" {
   }
 }
 
-moved {
-  from = grafana_synthetic_monitoring_check.api_health
-  to   = grafana_synthetic_monitoring_check.health["API"]
-}
-
-moved {
-  from = grafana_synthetic_monitoring_check.health["lume-cellar"]
-  to   = grafana_synthetic_monitoring_check.health["canja-cellar"]
-}
-
 resource "grafana_oncall_escalation_chain" "urgent" {
   provider = grafana.stack
   name     = "canja-urgent"
@@ -342,51 +276,6 @@ resource "grafana_apps_notifications_receiver_v1beta1" "canja_urgent" {
       uid = "canja-urgent"
       # Whoever has the link can page, and plans are public.
       url = sensitive(grafana_oncall_integration.canja_urgent.link)
-    }
-  }
-}
-
-# A contact point's uid can't change, and the integration needs a new link: these go in the second landing too.
-resource "grafana_oncall_integration" "urgent" {
-  provider = grafana.stack
-  name     = "lume-urgent"
-  type     = "grafana_alerting"
-
-  default_route {
-    escalation_chain_id = grafana_oncall_escalation_chain.urgent.id
-  }
-}
-
-resource "grafana_apps_notifications_receiver_v1beta1" "email" {
-  provider = grafana.stack
-
-  metadata {
-    uid = "lume-email"
-  }
-
-  spec {
-    title = "lume-email"
-
-    email_v1 {
-      uid       = "lume-email"
-      addresses = [var.alert_email]
-    }
-  }
-}
-
-resource "grafana_apps_notifications_receiver_v1beta1" "urgent" {
-  provider = grafana.stack
-
-  metadata {
-    uid = "lume-urgent"
-  }
-
-  spec {
-    title = "lume-urgent"
-
-    oncall_v1 {
-      uid = "lume-urgent"
-      url = grafana_oncall_integration.urgent.link
     }
   }
 }
@@ -478,19 +367,4 @@ resource "grafana_rule_group" "canja" {
       }
     }
   }
-}
-
-moved {
-  from = grafana_notification_policy.lume
-  to   = grafana_notification_policy.canja
-}
-
-moved {
-  from = grafana_folder.lume
-  to   = grafana_folder.canja
-}
-
-moved {
-  from = grafana_rule_group.lume
-  to   = grafana_rule_group.canja
 }

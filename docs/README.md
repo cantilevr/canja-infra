@@ -85,7 +85,7 @@ Accounts and keys, before any task:
 
 - `canja.pt`, registered at Dynadot, added to Cloudflare, with the records Cloudflare copies from Dynadot
   deleted and its nameservers at Dynadot pointed to Cloudflare's.
-- The Hetzner Cloud account, its project `lume`, and a read and write API token for it.
+- The Hetzner Cloud account, its project `canja`, and a read and write API token for it.
 - Resend's domain, `canja.pt`, in its Ireland region, and an API key. Its records go in the zone by hand,
   not proxied, since Resend verifies the domain by them; Terraform then imports them.
 - The Sentry organisation, EU region; the Grafana Cloud stack, EU region; Grafana IRM on your phone,
@@ -188,10 +188,10 @@ organisation's secrets reach public repos only.
 
 | Secret | For |
 |---|---|
-| `HCLOUD_TOKEN` | A read and write API token of the Hetzner Cloud project `lume` |
+| `HCLOUD_TOKEN` | A read and write API token of the Hetzner Cloud project `canja` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | The state bucket |
 | `CLOUDFLARE_API_TOKEN` | For `canja.pt`: Zone Settings, DNS, SSL and Certificates (which revoked the origin certificate), Single Redirect (the site's `www` redirect), Cache Rules (canja-cellar's resized photos), Zone WAF (the rate limiting rule), Bot Management (the bot protections, off) and Email Routing Rules, all edit; for the account: Cloudflare Pages, Workers R2 Storage and Account API Tokens (the files bucket's keys), Cloudflare Tunnel, Email Routing Addresses, and Access: Apps and Policies and Access: Identity Providers (Argo CD's UI), edit |
-| `GRAFANA_CLOUD_TOKEN` | A Grafana Cloud access policy token that can read the stack, create access policies and their tokens (Alloy's, synthetic monitoring's), and create the stack's service account `lume-terraform`, which manages the alerts (see Alerts) |
+| `GRAFANA_CLOUD_TOKEN` | A Grafana Cloud access policy token that can read the stack, create access policies and their tokens (Alloy's, synthetic monitoring's), and create the stack's service account `canja-terraform`, which manages the alerts (see Alerts) |
 | `SENTRY_AUTH_TOKEN` | A Sentry user auth token with `project:admin`, `org:read` and `alerts:write`, for the projects, their keys, and the alerts; an organisation token can't take `project:admin` |
 | `PACKAGES_READ_TOKEN` | The `read:packages` token, handed to Console's and the site's Pages builds through the Terraform variable `packages_read_token` |
 | `CANJA_BOT_CLIENT_ID`, `CANJA_BOT_PRIVATE_KEY` | `canja-bot`, for the pull request comments |
@@ -222,7 +222,7 @@ Every repo's CI has its client ID and key from the organisation's secrets `CANJA
 
 ## Hetzner Cloud
 
-Canja runs on one Hetzner Cloud server running k3s, `canja-server`, in the project `lume`, which you made by hand
+Canja runs on one Hetzner Cloud server running k3s, `canja-server`, in the project `canja`, which you made by hand
 (One-time steps). There is no load balancer and no Ingress: the Cloudflare tunnel routes
 `api.canja.pt` straight to `canja-api`'s Service, `garrafeira.canja.pt` to `canja-cellar`'s, and
 `argocd.canja.pt` to Argo CD's (see The tunnel). DigitalOcean, where it ran before, is gone.
@@ -543,7 +543,7 @@ A new app's metrics are scraped by annotating its pods the same way.
 ### Alerts
 
 Terraform manages the stack's alerting through a second Grafana provider, `grafana.stack`, which uses a
-stack service account, `lume-terraform` (Admin), and its token, both made with CI's cloud token. The same
+stack service account, `canja-terraform` (Admin), and its token, both made with CI's cloud token. The same
 provider manages synthetic monitoring, with the access token of `grafana_synthetic_monitoring_installation`,
 which publishes its results through the access policy `canja-synthetic-monitoring`.
 
@@ -562,13 +562,9 @@ which publishes its results through the access policy `canja-synthetic-monitorin
 - **The rules**, in the folder `canja-alerts`, evaluated every minute, in two groups, `canja-urgent` and
   `canja-email`, after their `level`. A rule with no data is OK. One whose query fails raises a
   `DatasourceError` with the rule's labels, so it goes where the rule would: an urgent rule's pages too.
-- The `lume-*` access policies, tokens, service account, contact points and IRM integration, which Grafana
-  can't rename or whose link has to change, are still in Terraform beside the `canja-*` ones until a second
-  landing. `grafana.stack` still uses two: `lume-terraform`'s token, and the access token of the first
-  synthetic monitoring installation.
 - The IRM integration's link pages whoever is on its escalation chain, with no other credential, and this
   repo's plans are public: it is marked `sensitive` where the contact point uses it.
-- `grafana.stack` authenticates with `lume-terraform`'s token from Terraform's state: revoking or
+- `grafana.stack` authenticates with `canja-terraform`'s token from Terraform's state: revoking or
   replacing that token outside Terraform breaks every plan until a targeted apply makes a new one.
 
 | Rule | Level | Fires when | Reads |
