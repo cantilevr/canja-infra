@@ -263,8 +263,8 @@ resource "cloudflare_r2_bucket" "files" {
 
 resource "cloudflare_r2_custom_domain" "files" {
   account_id   = local.account_id
-  bucket_name  = cloudflare_r2_bucket.files.name
-  jurisdiction = cloudflare_r2_bucket.files.jurisdiction
+  bucket_name  = cloudflare_r2_bucket.canja_files.name
+  jurisdiction = cloudflare_r2_bucket.canja_files.jurisdiction
   zone_id      = local.zone_id
   domain       = "files.canja.pt"
   enabled      = true
@@ -397,7 +397,7 @@ locals {
     })
   }
 
-  r2_endpoint = "https://${local.account_id}.${cloudflare_r2_bucket.files.jurisdiction}.r2.cloudflarestorage.com"
+  r2_endpoint = "https://${local.account_id}.${cloudflare_r2_bucket.canja_files.jurisdiction}.r2.cloudflarestorage.com"
 
   console_env_vars = {
     NODE_VERSION      = { type = "plain_text", value = "26" }
