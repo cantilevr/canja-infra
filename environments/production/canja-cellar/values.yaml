@@ -1,5 +1,5 @@
 image:
-  tag: "eefd76f7dda9362236ba1afceaa0c717cf910b92"
+  tag: "7a42dcba80547ac9a423e1749cd018bfc738bd2f"
 
 env:
   CANJA_API_URL: http://lume-api.lume.svc.cluster.local:8080
