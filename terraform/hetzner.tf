@@ -65,46 +65,118 @@ resource "tls_locally_signed_cert" "k3s_admin" {
   allowed_uses          = ["client_auth", "digital_signature", "key_encipherment"]
 }
 
+resource "tls_private_key" "canja_k3s_ca" {
+  for_each    = local.k3s_cas
+  algorithm   = "ECDSA"
+  ecdsa_curve = "P256"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "tls_self_signed_cert" "canja_k3s_ca" {
+  for_each              = local.k3s_cas
+  private_key_pem       = tls_private_key.canja_k3s_ca[each.key].private_key_pem
+  is_ca_certificate     = true
+  validity_period_hours = 87600
+  allowed_uses          = ["cert_signing", "crl_signing", "digital_signature", "key_encipherment"]
+
+  subject {
+    common_name = "canja-k3s-${replace(each.key, "/", "-")}"
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "tls_private_key" "canja_k3s_service_account" {
+  algorithm = "RSA"
+  rsa_bits  = 2048
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "tls_private_key" "canja_k3s_admin" {
+  algorithm   = "ECDSA"
+  ecdsa_curve = "P256"
+}
+
+resource "tls_cert_request" "canja_k3s_admin" {
+  private_key_pem = tls_private_key.canja_k3s_admin.private_key_pem
+
+  subject {
+    common_name  = "canja-terraform"
+    organization = "system:masters"
+  }
+}
+
+resource "tls_locally_signed_cert" "canja_k3s_admin" {
+  cert_request_pem      = tls_cert_request.canja_k3s_admin.cert_request_pem
+  ca_private_key_pem    = tls_private_key.canja_k3s_ca["client-ca"].private_key_pem
+  ca_cert_pem           = tls_self_signed_cert.canja_k3s_ca["client-ca"].cert_pem
+  validity_period_hours = 43800
+  early_renewal_hours   = 8760
+  allowed_uses          = ["client_auth", "digital_signature", "key_encipherment"]
+}
+
 locals {
-  server_files = concat(
+  k3s_clusters = {
+    lume = {
+      ca_keys         = tls_private_key.k3s_ca
+      ca_certs        = tls_self_signed_cert.k3s_ca
+      service_account = tls_private_key.k3s_service_account
+    }
+    canja = {
+      ca_keys         = tls_private_key.canja_k3s_ca
+      ca_certs        = tls_self_signed_cert.canja_k3s_ca
+      service_account = tls_private_key.canja_k3s_service_account
+    }
+  }
+
+  server_files = { for name, cluster in local.k3s_clusters : name => concat(
     [for ca in local.k3s_cas : {
       path        = "${local.k3s_tls}/${ca}.crt"
-      content     = tls_self_signed_cert.k3s_ca[ca].cert_pem
+      content     = cluster.ca_certs[ca].cert_pem
       permissions = "0644"
     }],
     [for ca in local.k3s_cas : {
       path        = "${local.k3s_tls}/${ca}.key"
-      content     = tls_private_key.k3s_ca[ca].private_key_pem
+      content     = cluster.ca_keys[ca].private_key_pem
       permissions = "0600"
     }],
     [{
       path        = "${local.k3s_tls}/service.key"
-      content     = tls_private_key.k3s_service_account.private_key_pem
+      content     = cluster.service_account.private_key_pem
       permissions = "0600"
       }, {
-      path        = "/etc/lume/metadata-block.nft"
-      content     = local.metadata_block
+      path        = "/etc/${name}/metadata-block.nft"
+      content     = local.metadata_block[name]
       permissions = "0644"
       }, {
-      path        = "/etc/systemd/system/lume-metadata-block.service"
-      content     = local.metadata_block_unit
+      path        = "/etc/systemd/system/${name}-metadata-block.service"
+      content     = local.metadata_block_unit[name]
       permissions = "0644"
     }],
-  )
+  ) }
 
-  metadata_block = <<-EOT
+  metadata_block = { for name in keys(local.k3s_clusters) : name => <<-EOT
     #!/usr/sbin/nft -f
-    table inet lume_metadata
-    delete table inet lume_metadata
-    table inet lume_metadata {
+    table inet ${name}_metadata
+    delete table inet ${name}_metadata
+    table inet ${name}_metadata {
       chain forward {
         type filter hook forward priority -10; policy accept;
         ip daddr 169.254.169.254 drop
       }
     }
   EOT
+  }
 
-  metadata_block_unit = <<-EOT
+  metadata_block_unit = { for name in keys(local.k3s_clusters) : name => <<-EOT
     [Unit]
     Description=Keep pods from Hetzner's metadata service, which serves the user data and its keys
     Before=network-pre.target k3s.service
@@ -113,18 +185,25 @@ locals {
     [Service]
     Type=oneshot
     RemainAfterExit=yes
-    ExecStart=/usr/sbin/nft -f /etc/lume/metadata-block.nft
+    ExecStart=/usr/sbin/nft -f /etc/${name}/metadata-block.nft
 
     [Install]
     WantedBy=multi-user.target
   EOT
+  }
 
-  k3s_install = join("; ", [
+  k3s_install = { for name in keys(local.k3s_clusters) : name => join("; ", [
     "set -e",
-    "systemctl enable --now lume-metadata-block.service",
+    "systemctl enable --now ${name}-metadata-block.service",
     "curl -sfL --retry 10 --retry-all-errors -o /root/k3s-install.sh https://raw.githubusercontent.com/k3s-io/k3s/${urlencode(local.k3s_version)}/install.sh",
     "INSTALL_K3S_VERSION='${local.k3s_version}' sh /root/k3s-install.sh server --disable traefik --disable servicelb",
-  ])
+  ]) }
+
+  user_data = { for name in keys(local.k3s_clusters) : name => "#cloud-config\n${yamlencode({
+    packages    = ["nftables"]
+    write_files = local.server_files[name]
+    runcmd      = [["sh", "-c", local.k3s_install[name]]]
+  })}" }
 }
 
 resource "hcloud_ssh_key" "admin" {
@@ -160,11 +239,42 @@ resource "hcloud_server" "lume" {
     ipv6_enabled = true
   }
 
-  user_data = "#cloud-config\n${yamlencode({
-    packages    = ["nftables"]
-    write_files = local.server_files
-    runcmd      = [["sh", "-c", local.k3s_install]]
-  })}"
+  user_data = local.user_data["lume"]
+
+  lifecycle {
+    ignore_changes = [user_data, image, ssh_keys]
+  }
+}
+
+resource "hcloud_firewall" "canja" {
+  name = "canja-firewall"
+
+  rule {
+    description = "The Kubernetes API, from anywhere"
+    direction   = "in"
+    protocol    = "tcp"
+    port        = "6443"
+    source_ips  = ["0.0.0.0/0", "::/0"]
+  }
+}
+
+resource "hcloud_server" "canja" {
+  name               = "canja-server"
+  server_type        = "cax21"
+  image              = "ubuntu-24.04"
+  location           = "nbg1"
+  ssh_keys           = [hcloud_ssh_key.admin.id]
+  firewall_ids       = [hcloud_firewall.canja.id]
+  backups            = false
+  delete_protection  = true
+  rebuild_protection = true
+
+  public_net {
+    ipv4_enabled = true
+    ipv6_enabled = true
+  }
+
+  user_data = local.user_data["canja"]
 
   lifecycle {
     ignore_changes = [user_data, image, ssh_keys]
@@ -195,6 +305,34 @@ output "kubeconfig" {
     contexts = [{
       name    = "lume"
       context = { cluster = "lume", user = "lume-terraform" }
+    }]
+  })
+}
+
+output "canja_kubeconfig" {
+  description = "A kubeconfig for canja-server's cluster, as Terraform's admin client certificate"
+  sensitive   = true
+  value = yamlencode({
+    apiVersion        = "v1"
+    kind              = "Config"
+    "current-context" = "canja"
+    clusters = [{
+      name = "canja"
+      cluster = {
+        server                       = "https://${hcloud_server.canja.ipv4_address}:6443"
+        "certificate-authority-data" = base64encode(tls_self_signed_cert.canja_k3s_ca["server-ca"].cert_pem)
+      }
+    }]
+    users = [{
+      name = "canja-terraform"
+      user = {
+        "client-certificate-data" = base64encode(tls_locally_signed_cert.canja_k3s_admin.cert_pem)
+        "client-key-data"         = base64encode(tls_private_key.canja_k3s_admin.private_key_pem)
+      }
+    }]
+    contexts = [{
+      name    = "canja"
+      context = { cluster = "canja", user = "canja-terraform" }
     }]
   })
 }

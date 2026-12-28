@@ -20,7 +20,7 @@ variable "packages_read_token" {
 }
 
 variable "admin_ssh_public_key" {
-  description = "The public key allowed to SSH into the Hetzner server as root, once port 22 is opened"
+  description = "The public key allowed to SSH into the Hetzner servers as root, once port 22 is opened"
   type        = string
 }
 

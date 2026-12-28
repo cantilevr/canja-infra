@@ -14,7 +14,7 @@ System overview (doc-5); how a change moves from a task to production is in its 
 | Path | Holds |
 |---|---|
 | `terraform/` | One root module: the Hetzner Cloud (server, firewall, k3s's certificates), Cloudflare (DNS, redirect, cache and rate limiting rules, bot settings, Email Routing, the tunnel, Access, Pages, R2), Grafana Cloud and Sentry resources, and the Kubernetes Secrets Terraform writes. One file per provider's resources |
-| `terraform/admin.auto.tfvars` | The public SSH key allowed into the Hetzner server; public, so committed |
+| `terraform/admin.auto.tfvars` | The public SSH key allowed into the Hetzner servers; public, so committed |
 | `terraform/resend.auto.tfvars` | Resend's DNS record values, copied from Resend's domain page; public, so committed |
 | `bootstrap/` | What is run once, by hand, before Argo CD can take over: `apply.sh` installs Argo CD with ksops from the same chart and values as its application, makes the age key's Secret from your copy of the key, applies the repository credential and the root application; `make-repo-secret.sh` writes the repository credential, encrypted; `make-api-secrets.sh` writes `lume-api`'s hand-made secrets, encrypted. The age key itself is never committed |
 | `apps/` | Argo CD's applications, as a Helm chart, following `main`: the root, `lume-root`, which manages itself and reads this folder, and one per chart. Each has two sources: the chart, with its values in `environments/production/<app>/`, and that folder: built by kustomize with ksops for an app with hand-made secrets (`lume-api`, Argo CD), otherwise only a reference to it (`ref: values`) |
@@ -222,7 +222,7 @@ Every repo's CI has its client ID and key from the organisation's secrets `CANJA
 
 ## Hetzner Cloud
 
-Canja runs on one Hetzner Cloud server running k3s, in the project `lume`, which you made by hand
+Canja runs on one Hetzner Cloud server running k3s, `lume-server`, in the project `lume`, which you made by hand
 (One-time steps). There is no load balancer and no Ingress: the Cloudflare tunnel routes
 `api.canja.pt` straight to `lume-api`'s Service, `garrafeira.canja.pt` to `lume-cellar`'s, and
 `argocd.canja.pt` to Argo CD's (see The tunnel). DigitalOcean, where it ran before, is gone.
@@ -230,8 +230,9 @@ Canja runs on one Hetzner Cloud server running k3s, in the project `lume`, which
 | Piece | Is |
 |---|---|
 | `lume-server` | A `cax21`: 4 Arm vCPUs, 8 GB and an 80 GB disk, in `nbg1` (Nuremberg), since `fsn1` had no Arm capacity when it was created, on Ubuntu 24.04, with a public IPv4 and IPv6 address. Delete and rebuild protection are on, so neither Terraform nor the console removes it without turning them off first. No Hetzner backups: the cluster is rebuilt from this repo, and the database's data comes back from R2 |
-| `lume-firewall` | Lets in only TCP 6443, the Kubernetes API, from anywhere, since CI reaches it from GitHub's runners; k3s accepts only a client certificate signed by its client CA. Everything going out is allowed. SSH is closed: opening 22 is a pull request |
-| `lume-admin` | The SSH key in `admin.auto.tfvars`, root's only key |
+| `canja-server` | A second server that production will move to, from the same code: the same size, place, image and protections. Its cluster is empty: nothing is deployed to it, and Terraform holds no Kubernetes resources there |
+| `lume-firewall`, `canja-firewall` | One per server. Each lets in only TCP 6443, the Kubernetes API, from anywhere, since CI reaches it from GitHub's runners; k3s accepts only a client certificate signed by its client CA. Everything going out is allowed. SSH is closed: opening 22 is a pull request |
+| `lume-admin` | The SSH key in `admin.auto.tfvars`, root's only key on both servers: Hetzner refuses the same key twice |
 
 cloud-init installs k3s once, at the server's first boot (retrying the download, and stopping at the first
 failure), from its install script at the version
@@ -240,23 +241,26 @@ load balancer, and k3s's local-path storage on the server's own disk. Terraform 
 to the server's user data, image and SSH keys, so none of them replaces it; changing the pinned version
 does not upgrade k3s either.
 
-Terraform makes k3s's certificate authorities before the server exists, and cloud-init writes them
-into `/var/lib/rancher/k3s/server/tls/`, where k3s takes them instead of generating its own: the server,
-client and request-header CAs, etcd's peer and server CAs (which k3s requires even without etcd), all
-ECDSA and valid 10 years, and the RSA key that signs service account tokens. Terraform refuses to
-destroy any of them (`prevent_destroy`): the server never sees a new one, since its user data is ignored,
-so a replaced CA would lock Terraform out. Terraform also signs an admin client certificate
-(`O=system:masters`) with the client CA, valid 5 years and renewed by the first apply on `main` in its
-last year, and the sensitive output `kubeconfig` holds it.
+Terraform makes each server its own k3s certificate authorities, named `lume-k3s-*` and `canja-k3s-*`,
+before the server exists, and cloud-init writes them into `/var/lib/rancher/k3s/server/tls/`, where k3s
+takes them instead of generating its own: the server, client and request-header CAs, etcd's peer and
+server CAs (which k3s requires even without etcd), all ECDSA and valid 10 years, and the RSA key that
+signs service account tokens. Terraform refuses to destroy any of them (`prevent_destroy`): the server
+never sees a new one, since its user data is ignored, so a replaced CA would lock Terraform out.
+Terraform also signs an admin client certificate (`O=system:masters`) with the client CA, valid 5 years
+and renewed by the first apply on `main` in its last year. The sensitive outputs `kubeconfig`, for
+`lume-server`, and `canja_kubeconfig` hold them.
 
 The CAs' keys are in the server's user data, which whoever holds `HCLOUD_TOKEN` can read, as they can the
 state, and which Hetzner's metadata service, `169.254.169.254`, serves to the server for its whole life.
-So pods can't reach it: before k3s starts, cloud-init enables `lume-metadata-block`, a systemd unit
-that loads an nftables table of its own, `lume_metadata`, dropping forwarded traffic to that address at
+So pods can't reach it: before k3s starts, cloud-init enables `lume-metadata-block` (`canja-metadata-block`
+on `canja-server`), a systemd unit that loads an nftables table of its own, `lume_metadata` or
+`canja_metadata`, dropping forwarded traffic to that address at
 every boot. The server itself, and a pod on the host network, still reach it.
 
 To use `kubectl` yourself, with the state bucket's keys in your shell:
-`terraform -chdir=terraform output -raw kubeconfig > ~/.kube/lume-hetzner`.
+`terraform -chdir=terraform output -raw kubeconfig > ~/.kube/lume-hetzner`, or `canja_kubeconfig` into
+`~/.kube/canja-hetzner` for `canja-server`.
 
 ## The database
 
@@ -264,7 +268,7 @@ To use `kubectl` yourself, with the state bucket's keys in your shell:
 application `cloudnative-pg`, from its upstream chart, and the database is the application `lume-db`,
 a CloudNativePG `Cluster` from `charts/lume-db`, with its image's tag in
 `environments/production/lume-db/values.yaml`, where Renovate proposes upgrades. Its data is on k3s's
-local-path storage, on the server's own disk: if the server is lost, so is the data, until it comes back
+local-path storage, on `lume-server`'s own disk: if the server is lost, so is the data, until it comes back
 from backups. It asks for 250m of CPU and 1 Gi, with 1 Gi as its memory limit, and `shared_buffers` is
 256 MB. With one instance there is no PodDisruptionBudget (`enablePDB: false`), which would keep the
 node from being drained.
