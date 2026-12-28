@@ -30,7 +30,7 @@ resource "kubernetes_secret_v1" "cloudflared_token" {
   }
 
   data = {
-    token = data.cloudflare_zero_trust_tunnel_cloudflared_token.lume.token
+    token = data.cloudflare_zero_trust_tunnel_cloudflared_token.canja.token
   }
 }
 
@@ -41,13 +41,13 @@ resource "kubernetes_secret_v1" "grafana_cloud" {
   }
 
   data = {
-    prometheus_url  = data.grafana_cloud_stack.lume.prometheus_remote_write_endpoint
-    prometheus_user = data.grafana_cloud_stack.lume.prometheus_user_id
-    loki_url        = "${data.grafana_cloud_stack.lume.logs_url}/loki/api/v1/push"
-    loki_user       = data.grafana_cloud_stack.lume.logs_user_id
-    otlp_url        = "${data.grafana_cloud_stack.lume.otlp_url}/otlp"
-    otlp_user       = data.grafana_cloud_stack.lume.id
-    token           = grafana_cloud_access_policy_token.alloy.token
+    prometheus_url  = data.grafana_cloud_stack.canja.prometheus_remote_write_endpoint
+    prometheus_user = data.grafana_cloud_stack.canja.prometheus_user_id
+    loki_url        = "${data.grafana_cloud_stack.canja.logs_url}/loki/api/v1/push"
+    loki_user       = data.grafana_cloud_stack.canja.logs_user_id
+    otlp_url        = "${data.grafana_cloud_stack.canja.otlp_url}/otlp"
+    otlp_user       = data.grafana_cloud_stack.canja.id
+    token           = grafana_cloud_access_policy_token.canja_alloy.token
   }
 }
 
