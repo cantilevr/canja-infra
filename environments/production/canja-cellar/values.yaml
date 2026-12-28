@@ -1,9 +1,6 @@
 image:
   tag: "7a42dcba80547ac9a423e1749cd018bfc738bd2f"
 
-# Stopped while production moves to canja-server.
-replicas: 0
-
 env:
   CANJA_API_URL: http://canja-api.canja.svc.cluster.local:8080
   SITE_URL: https://garrafeira.canja.pt

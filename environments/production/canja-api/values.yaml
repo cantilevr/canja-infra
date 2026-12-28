@@ -1,9 +1,6 @@
 image:
   tag: "70fee94dcd6558b963268efd9cb0d27ac0b66056"
 
-# Stopped while production moves to canja-server.
-replicas: 0
-
 config:
   spring.datasource.url: jdbc:postgresql://canja-db-rw:5432/canja?sslmode=require
   canja.email.sender: resend
