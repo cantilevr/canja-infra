@@ -4,21 +4,20 @@ global:
 dex:
   enabled: false
 
-# lume-api's and lume-cellar's deploys, as GitHub deployments (docs/README.md, Deploys in GitHub).
+# canja-api's and canja-cellar's deploys, as GitHub deployments (docs/README.md, Deploys in GitHub).
 notifications:
   secret:
     create: false
-    name: lume-infra-repo
+    name: canja-infra-repo
   notifiers:
     service.github: |
       appID: $githubAppID
       installationID: $githubAppInstallationID
       privateKey: $githubAppPrivateKey
   templates:
-    # The applications keep lume in their names until CANJA-439; their repos don't.
     template.deployment: |
       github:
-        repoURLPath: https://github.com/cantilevr/{{ .app.metadata.name | replace "lume-" "canja-" }}
+        repoURLPath: https://github.com/cantilevr/{{ .app.metadata.name }}
         revisionPath: '{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}{{ splitList ":" . | last }}{{ end }}{{ end }}'
         deployment:
           environment: production
@@ -29,7 +28,7 @@ notifications:
             {{- else if and (eq $phase "Succeeded") (eq $health "Healthy") -}} success
             {{- else -}} in_progress
             {{- end -}}
-          environmentURL: https://github.com/cantilevr/{{ .app.metadata.name | replace "lume-" "canja-" }}/commit/{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}{{ splitList ":" . | last }}{{ end }}{{ end }}
+          environmentURL: https://github.com/cantilevr/{{ .app.metadata.name }}/commit/{{ range .app.status.operationState.syncResult.resources }}{{ range .images }}{{ splitList ":" . | last }}{{ end }}{{ end }}
           autoMerge: false
           # Left out, GitHub refuses the deployment unless every check on the commit passed.
           requiredContexts: []

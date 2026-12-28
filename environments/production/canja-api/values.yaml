@@ -5,7 +5,7 @@ image:
 replicas: 0
 
 config:
-  spring.datasource.url: jdbc:postgresql://lume-db-rw:5432/lume?sslmode=require
+  spring.datasource.url: jdbc:postgresql://canja-db-rw:5432/canja?sslmode=require
   canja.email.sender: resend
   canja.email.from: Canja <no-reply@canja.pt>
   canja.web.sign-in-url: https://console.canja.pt/sign-in

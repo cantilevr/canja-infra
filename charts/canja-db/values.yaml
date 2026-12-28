@@ -19,6 +19,6 @@ parameters:
 backups:
   bucket: ""
   endpoint: ""
-  secret: lume-db-backups
+  secret: canja-db-backups
   retention: 7d
   schedule: "0 0 3 * * *"

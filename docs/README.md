@@ -16,10 +16,10 @@ System overview (doc-5); how a change moves from a task to production is in its 
 | `terraform/` | One root module: the Hetzner Cloud (server, firewall, k3s's certificates), Cloudflare (DNS, redirect, cache and rate limiting rules, bot settings, Email Routing, the tunnel, Access, Pages, R2), Grafana Cloud and Sentry resources, and the Kubernetes Secrets Terraform writes. One file per provider's resources |
 | `terraform/admin.auto.tfvars` | The public SSH key allowed into the Hetzner servers; public, so committed |
 | `terraform/resend.auto.tfvars` | Resend's DNS record values, copied from Resend's domain page; public, so committed |
-| `bootstrap/` | What is run once, by hand, before Argo CD can take over: `apply.sh` installs Argo CD with ksops from the same chart and values as its application, makes the age key's Secret from your copy of the key, applies the repository credential and the root application; `make-repo-secret.sh` writes the repository credential, encrypted; `make-api-secrets.sh` writes `lume-api`'s hand-made secrets, encrypted. The age key itself is never committed |
-| `apps/` | Argo CD's applications, as a Helm chart, following `main`: the root, `lume-root`, which manages itself and reads this folder, and one per chart. Each has two sources: the chart, with its values in `environments/production/<app>/`, and that folder: built by kustomize with ksops for an app with hand-made secrets (`lume-api`, Argo CD), otherwise only a reference to it (`ref: values`) |
-| `charts/<app>/` | A Helm chart per app: `lume-api`, `lume-db` (the database's CloudNativePG `Cluster`), `lume-cellar` |
-| `environments/production/<app>/values.yaml` | The app's image tag (the full SHA of the commit it was built from), its configuration, and nothing secret. `lume-api`'s and `lume-cellar`'s folders are named after their repos, `canja-api` and `canja-cellar`, whose releases record the tag there |
+| `bootstrap/` | What is run once, by hand, before Argo CD can take over: `apply.sh` installs Argo CD with ksops from the same chart and values as its application, makes the age key's Secret from your copy of the key, applies the repository credential and the root application; `make-repo-secret.sh` writes the repository credential, encrypted; `make-api-secrets.sh` writes `canja-api`'s hand-made secrets, encrypted. The age key itself is never committed |
+| `apps/` | Argo CD's applications, as a Helm chart, following `main`: the root, `canja-root`, which manages itself and reads this folder, and one per chart. Each has two sources: the chart, with its values in `environments/production/<app>/`, and that folder: built by kustomize with ksops for an app with hand-made secrets (`canja-api`, Argo CD), otherwise only a reference to it (`ref: values`) |
+| `charts/<app>/` | A Helm chart per app: `canja-api`, `canja-db` (the database's CloudNativePG `Cluster`), `canja-cellar` |
+| `environments/production/<app>/values.yaml` | The app's image tag (the full SHA of the commit it was built from), its configuration, and nothing secret. `canja-api`'s and `canja-cellar`'s tags are recorded there by their repos' releases |
 | `environments/production/<app>/secrets.sops.yaml` | The app's hand-made secrets, as Kubernetes Secrets encrypted with SOPS |
 | `environments/production/<app>/kustomization.yaml`, `secret-generator.yaml` | The ksops generator that decrypts `secrets.sops.yaml` when Argo CD syncs |
 | `.sops.yaml` | The age public key every secret is encrypted to |
@@ -29,12 +29,12 @@ values in `environments/production/`:
 
 | Piece | Does |
 |---|---|
-| Argo CD, with ksops | Syncs the cluster from this repo, decrypting SOPS files, and shows `lume-api`'s and `lume-cellar`'s deploys in GitHub (see Deploys in GitHub); its UI is at `argocd.canja.pt` (see Argo CD's UI) |
+| Argo CD, with ksops | Syncs the cluster from this repo, decrypting SOPS files, and shows `canja-api`'s and `canja-cellar`'s deploys in GitHub (see Deploys in GitHub); its UI is at `argocd.canja.pt` (see Argo CD's UI) |
 | CloudNativePG | The operator that runs Postgres (see The database), in `cnpg-system` |
 | The Barman Cloud plugin | CloudNativePG's plugin that backs the database up to R2 (see The database), in `cnpg-system`, next to the operator |
 | cert-manager | Issues the certificates the plugin and the operator talk over, with the plugin chart's own self-signed issuer, in `cert-manager` |
 | cloudflared | The Cloudflare tunnel's connector (see The tunnel), from `charts/cloudflared`, in `cloudflared` |
-| Grafana Alloy | From Grafana's Kubernetes monitoring chart, in `monitoring`: the cluster's, the API's and the database's logs, metrics and traces, and lume-cellar's logs to Grafana Cloud (see Monitoring) |
+| Grafana Alloy | From Grafana's Kubernetes monitoring chart, in `monitoring`: the cluster's, the API's and the database's logs, metrics and traces, and canja-cellar's logs to Grafana Cloud (see Monitoring) |
 
 ## How a change reaches production
 
@@ -59,7 +59,7 @@ flowchart LR
 `canja-api` and `canja-cellar` each show, on GitHub, which commit runs in production and how its deploy
 went: a GitHub deployment of that commit, the image's tag, in the environment `production`, linking to
 its page. Argo CD's notifications controller writes it, as `canja-bot`, with the key in
-`lume-infra-repo`; its trigger, `on-deploy`, and template are in `environments/production/argo-cd/values.yaml`.
+`canja-infra-repo`; its trigger, `on-deploy`, and template are in `environments/production/argo-cd/values.yaml`.
 
 | State | When |
 |---|---|
@@ -75,7 +75,7 @@ its page. Argo CD's notifications controller writes it, as `canja-bot`, with the
 - Going back to an earlier commit updates that commit's old deployment, so the newer commit's stays the
   latest one in GitHub, though it no longer runs.
 - An application is included by the annotation `notifications.argoproj.io/subscribe.on-deploy.github` in
-  `apps/`. The template takes its repo's name from its own, with `canja-` for `lume-`.
+  `apps/`. Its name is its repo's.
 
 ## One-time steps, by hand
 
@@ -102,14 +102,14 @@ Then, in order, as the tasks that need them come up:
 2. Put the providers' tokens in the repo's GitHub Actions secrets (see Credentials).
 3. Generate the age key; keep its private half in your password manager; put its public half in
    `.sops.yaml`.
-4. Encrypt the hand-made secrets into each app's `secrets.sops.yaml` (see Secrets). For `lume-api`,
+4. Encrypt the hand-made secrets into each app's `secrets.sops.yaml` (see Secrets). For `canja-api`,
    run `bootstrap/make-api-secrets.sh <your GitHub user>` with `RESEND_API_KEY`, `CANJA_API_KEY` and
    `GHCR_TOKEN` (`read:packages`) set, and commit the file it writes.
 5. Run `bootstrap/make-repo-secret.sh` with `canja-bot`'s App id, installation id and key file, and
    commit the `environments/production/argo-cd/secrets.sops.yaml` it writes. Once that is on `main`,
    run `bootstrap/apply.sh` with your copy of the age key, with `KUBECONFIG` pointing at the cluster
    (see Hetzner Cloud): Argo CD, ksops, the age key's Secret,
-   `lume-infra-repo` and the root application. It needs `kubectl`, `helm`, `sops` and `yq`.
+   `canja-infra-repo` and the root application. It needs `kubectl`, `helm`, `sops` and `yq`.
    From then on Argo CD and CI do the rest.
 6. Before Console's Pages project is first applied, install Cloudflare Pages' GitHub app on the
    `cantilevr` organisation, with access to `canja-console`, from Cloudflare's dashboard (Workers &
@@ -151,10 +151,10 @@ runs during an apply can show an out-of-date result; the apply makes its own pla
 
 | Secret | Made by | Reaches the cluster |
 |---|---|---|
-| The database users' passwords (`lume_owner`, `lume_app`) | Terraform (`random_password`) | Kubernetes Secrets Terraform writes: one per user for CloudNativePG, and both in `lume-api-terraform` |
+| The database users' passwords (`canja_owner`, `canja_app`) | Terraform (`random_password`) | Kubernetes Secrets Terraform writes: one per user for CloudNativePG, and both in `canja-api-terraform` |
 | The R2 keys for the files bucket | Terraform | A Kubernetes Secret Terraform writes |
-| The R2 keys for the database's backups | Terraform | `lume-db-backups`, a Kubernetes Secret Terraform writes |
-| The Sentry DSNs (`lume-api`'s, `lume-cellar`'s) | Terraform, from each Sentry project | A Kubernetes Secret Terraform writes per app |
+| The R2 keys for the database's backups | Terraform | `canja-db-backups`, a Kubernetes Secret Terraform writes |
+| The Sentry DSNs (`canja-api`'s, `canja-cellar`'s) | Terraform, from each Sentry project | A Kubernetes Secret Terraform writes per app |
 | Grafana Cloud's token for Alloy | Terraform | `grafana-cloud`, a Kubernetes Secret Terraform writes |
 | The tunnel's token | Terraform, from Cloudflare | `cloudflared-token`, a Kubernetes Secret Terraform writes |
 | The Resend API key | You, in Resend | `secrets.sops.yaml` |
@@ -165,17 +165,17 @@ runs during an apply can show an out-of-date result; the apply makes its own pla
 
 A secret Terraform writes never appears in this repo; a hand-made one appears only encrypted.
 
-Terraform creates the `lume`, `monitoring` and `cloudflared` namespaces, before the Secrets it writes into
+Terraform creates the `canja`, `monitoring` and `cloudflared` namespaces, before the Secrets it writes into
 them; `bootstrap/` creates `argocd`.
 
 | Namespace | Holds | Secrets |
 |---|---|---|
-| `lume` | `lume-api`, `lume-cellar`, and the database `lume-db` | `lume-api-terraform` (database users, R2 keys, Sentry DSN), `lume-api-sops` (Resend key, admin key's hash), `ghcr-pull` (made with `lume-api`'s secrets, and used by `lume-cellar` too), `lume-cellar-terraform` (Sentry DSN), `lume-db-owner` and `lume-db-lume-app` (each user's name and password, for CloudNativePG), `lume-db-backups` (the backups bucket's keys), and the certificates CloudNativePG makes |
+| `canja` | `canja-api`, `canja-cellar`, and the database `canja-db` | `canja-api-terraform` (database users, R2 keys, Sentry DSN), `canja-api-sops` (Resend key, admin key's hash), `ghcr-pull` (made with `canja-api`'s secrets, and used by `canja-cellar` too), `canja-cellar-terraform` (Sentry DSN), `canja-db-owner` and `canja-db-canja-app` (each user's name and password, for CloudNativePG), `canja-db-backups` (the backups bucket's keys), and the certificates CloudNativePG makes |
 | `cnpg-system` | CloudNativePG's operator and its Barman Cloud plugin, made by Argo CD | The plugin's certificates, from cert-manager |
 | `cert-manager` | cert-manager, made by Argo CD | Its own |
 | `cloudflared` | cloudflared | `cloudflared-token` |
 | `monitoring` | Alloy, the Alloy Operator, kube-state-metrics and Node Exporter | `grafana-cloud` |
-| `argocd` | Argo CD, with ksops | `sops-age`; `lume-infra-repo`, the repository credential: `canja-bot`'s App id, installation id and key, so Argo CD can read this repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
+| `argocd` | Argo CD, with ksops | `sops-age`; `canja-infra-repo`, the repository credential: `canja-bot`'s App id, installation id and key, so Argo CD can read this repo and write deploys to GitHub, in `environments/production/argo-cd/secrets.sops.yaml` |
 
 ## Credentials
 
@@ -190,7 +190,7 @@ organisation's secrets reach public repos only.
 |---|---|
 | `HCLOUD_TOKEN` | A read and write API token of the Hetzner Cloud project `lume` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | The state bucket |
-| `CLOUDFLARE_API_TOKEN` | For `canja.pt`: Zone Settings, DNS, SSL and Certificates (which revoked the origin certificate), Single Redirect (the site's `www` redirect), Cache Rules (lume-cellar's resized photos), Zone WAF (the rate limiting rule), Bot Management (the bot protections, off) and Email Routing Rules, all edit; for the account: Cloudflare Pages, Workers R2 Storage and Account API Tokens (the files bucket's keys), Cloudflare Tunnel, Email Routing Addresses, and Access: Apps and Policies and Access: Identity Providers (Argo CD's UI), edit |
+| `CLOUDFLARE_API_TOKEN` | For `canja.pt`: Zone Settings, DNS, SSL and Certificates (which revoked the origin certificate), Single Redirect (the site's `www` redirect), Cache Rules (canja-cellar's resized photos), Zone WAF (the rate limiting rule), Bot Management (the bot protections, off) and Email Routing Rules, all edit; for the account: Cloudflare Pages, Workers R2 Storage and Account API Tokens (the files bucket's keys), Cloudflare Tunnel, Email Routing Addresses, and Access: Apps and Policies and Access: Identity Providers (Argo CD's UI), edit |
 | `GRAFANA_CLOUD_TOKEN` | A Grafana Cloud access policy token that can read the stack, create access policies and their tokens (Alloy's, synthetic monitoring's), and create the stack's service account `lume-terraform`, which manages the alerts (see Alerts) |
 | `SENTRY_AUTH_TOKEN` | A Sentry user auth token with `project:admin`, `org:read` and `alerts:write`, for the projects, their keys, and the alerts; an organisation token can't take `project:admin` |
 | `PACKAGES_READ_TOKEN` | The `read:packages` token, handed to Console's and the site's Pages builds through the Terraform variable `packages_read_token` |
@@ -222,15 +222,15 @@ Every repo's CI has its client ID and key from the organisation's secrets `CANJA
 
 ## Hetzner Cloud
 
-Canja runs on one Hetzner Cloud server running k3s, `lume-server`, in the project `lume`, which you made by hand
+Canja runs on one Hetzner Cloud server running k3s, `canja-server`, in the project `lume`, which you made by hand
 (One-time steps). There is no load balancer and no Ingress: the Cloudflare tunnel routes
-`api.canja.pt` straight to `lume-api`'s Service, `garrafeira.canja.pt` to `lume-cellar`'s, and
+`api.canja.pt` straight to `canja-api`'s Service, `garrafeira.canja.pt` to `canja-cellar`'s, and
 `argocd.canja.pt` to Argo CD's (see The tunnel). DigitalOcean, where it ran before, is gone.
 
 | Piece | Is |
 |---|---|
-| `lume-server` | A `cax21`: 4 Arm vCPUs, 8 GB and an 80 GB disk, in `nbg1` (Nuremberg), since `fsn1` had no Arm capacity when it was created, on Ubuntu 24.04, with a public IPv4 and IPv6 address. Delete and rebuild protection are on, so neither Terraform nor the console removes it without turning them off first. No Hetzner backups: the cluster is rebuilt from this repo, and the database's data comes back from R2 |
-| `canja-server` | A second server that production will move to, from the same code: the same size, place, image and protections. Its cluster is empty: nothing is deployed to it, and Terraform holds no Kubernetes resources there |
+| `canja-server` | A `cax21`: 4 Arm vCPUs, 8 GB and an 80 GB disk, in `nbg1` (Nuremberg), on Ubuntu 24.04, with a public IPv4 and IPv6 address. Delete and rebuild protection are on, so neither Terraform nor the console removes it without turning them off first. No Hetzner backups: the cluster is rebuilt from this repo, and the database's data comes back from R2 |
+| `lume-server` | Where production ran before, made from the same code: switched off, and kept with its disk until it is deleted. Terraform no longer manages its cluster's namespaces and Secrets |
 | `lume-firewall`, `canja-firewall` | One per server. Each lets in only TCP 6443, the Kubernetes API, from anywhere, since CI reaches it from GitHub's runners; k3s accepts only a client certificate signed by its client CA. Everything going out is allowed. SSH is closed: opening 22 is a pull request |
 | `lume-admin` | The SSH key in `admin.auto.tfvars`, root's only key on both servers: Hetzner refuses the same key twice |
 
@@ -248,62 +248,62 @@ server CAs (which k3s requires even without etcd), all ECDSA and valid 10 years,
 signs service account tokens. Terraform refuses to destroy any of them (`prevent_destroy`): the server
 never sees a new one, since its user data is ignored, so a replaced CA would lock Terraform out.
 Terraform also signs an admin client certificate (`O=system:masters`) with the client CA, valid 5 years
-and renewed by the first apply on `main` in its last year. The sensitive outputs `kubeconfig`, for
-`lume-server`, and `canja_kubeconfig` hold them.
+and renewed by the first apply on `main` in its last year. The sensitive outputs `canja_kubeconfig`
+and, for `lume-server`, `kubeconfig` hold them.
 
 The CAs' keys are in the server's user data, which whoever holds `HCLOUD_TOKEN` can read, as they can the
 state, and which Hetzner's metadata service, `169.254.169.254`, serves to the server for its whole life.
-So pods can't reach it: before k3s starts, cloud-init enables `lume-metadata-block` (`canja-metadata-block`
-on `canja-server`), a systemd unit that loads an nftables table of its own, `lume_metadata` or
-`canja_metadata`, dropping forwarded traffic to that address at
+So pods can't reach it: before k3s starts, cloud-init enables `canja-metadata-block` (`lume-metadata-block`
+on `lume-server`), a systemd unit that loads an nftables table of its own, `canja_metadata` or
+`lume_metadata`, dropping forwarded traffic to that address at
 every boot. The server itself, and a pod on the host network, still reach it.
 
 To use `kubectl` yourself, with the state bucket's keys in your shell:
-`terraform -chdir=terraform output -raw kubeconfig > ~/.kube/lume-hetzner`, or `canja_kubeconfig` into
-`~/.kube/canja-hetzner` for `canja-server`.
+`terraform -chdir=terraform output -raw canja_kubeconfig > ~/.kube/canja-hetzner`.
 
 ## The database
 
-`lume-db` is Postgres 18, one instance in the cluster, run by CloudNativePG: the operator is the
-application `cloudnative-pg`, from its upstream chart, and the database is the application `lume-db`,
-a CloudNativePG `Cluster` from `charts/lume-db`, with its image's tag in
-`environments/production/lume-db/values.yaml`, where Renovate proposes upgrades. Its data is on k3s's
-local-path storage, on `lume-server`'s own disk: if the server is lost, so is the data, until it comes back
+`canja-db` is Postgres 18, one instance in the cluster, run by CloudNativePG: the operator is the
+application `cloudnative-pg`, from its upstream chart, and the database is the application `canja-db`,
+a CloudNativePG `Cluster` from `charts/canja-db`, with its image's tag in
+`environments/production/canja-db/values.yaml`, where Renovate proposes upgrades. Its data is on k3s's
+local-path storage, on the server's own disk: if the server is lost, so is the data, until it comes back
 from backups. It asks for 250m of CPU and 1 Gi, with 1 Gi as its memory limit, and `shared_buffers` is
 256 MB. With one instance there is no PodDisruptionBudget (`enablePDB: false`), which would keep the
 node from being drained.
 
-At its first start, CloudNativePG creates the `lume` database, owned by `lume_owner`, with the name and
-password in `lume-db-owner`; it keeps the role `lume_app`, which can log in, with those in
-`lume-db-lume-app`. Terraform generates both passwords, and a change to either Secret reaches Postgres
+At its first start, CloudNativePG creates the `canja` database, owned by `canja_owner`, with the name and
+password in `canja-db-owner`; it keeps the role `canja_app`, which can log in, with those in
+`canja-db-canja-app`. Terraform generates both passwords, and a change to either Secret reaches Postgres
 (`cnpg.io/reload`). No superuser can log in (`enableSuperuserAccess: false`), and no Secret holds one.
-Flyway, running as `lume_owner` when the API starts, creates the schemas and grants `lume_app` what
-`canja-api`'s `patterns/tenancy.md` says; as the database's owner, `lume_owner` can create schemas
-without a grant. The API reaches it at `lume-db-rw:5432`, over TLS with CloudNativePG's own certificate,
+Flyway, running as `canja_owner` when the API starts, creates the schemas and grants `canja_app` what
+`canja-api`'s `patterns/tenancy.md` says; as the database's owner, `canja_owner` can create schemas
+without a grant. The API reaches it at `canja-db-rw:5432`, over TLS with CloudNativePG's own certificate,
 which it doesn't verify (`sslmode=require`).
 
 ### Backups
 
 The Barman Cloud plugin archives every WAL file as Postgres finishes it, and takes a base backup every
-night at 03:00 UTC (the `ScheduledBackup` `lume-db-nightly`, which also took one as soon as it was
-created), into the R2 bucket `lume-db-backups`, in R2's EU jurisdiction, through the `ObjectStore`
-`lume-db-backups` in `charts/lume-db`. The plugin deletes what is older than 7 days
+night at 03:00 UTC (the `ScheduledBackup` `canja-db-nightly`, which also took one as soon as it was
+created), into the R2 bucket `canja-db-backups`, in R2's EU jurisdiction, through the `ObjectStore`
+`canja-db-backups` in `charts/canja-db`. The plugin deletes what is older than 7 days
 (`retentionPolicy: "7d"`), keeping whatever a restore to any moment in those 7 days needs. The bucket
-being in R2 also keeps the backups when the server, or the Hetzner account, is lost.
+being in R2 also keeps the backups when the server, or the Hetzner account, is lost. The backups from
+`lume-server` are in a bucket of their own, `lume-db-backups`, until it is deleted.
 
 WAL is compressed with gzip; base backups aren't, because Barman's compressed base backups fail on
 R2's multipart uploads (EnterpriseDB/barman#954). The plugin's sidecar computes S3 checksums only when
 required (`AWS_REQUEST_CHECKSUM_CALCULATION` and `AWS_RESPONSE_CHECKSUM_VALIDATION`), as its docs say
-for S3-compatible stores. Its keys are an account API token, `lume-db-backups`, that Terraform makes,
+for S3-compatible stores. Its keys are an account API token, `canja-db-backups`, that Terraform makes,
 allowed only that bucket's objects, the same way as the files bucket's (see Files), with the region
 `auto`. The plugin talks to the operator over TLS, with certificates cert-manager issues.
 
 To restore, create a new `Cluster` that bootstraps from the backups (`bootstrap.recovery`, with
-`lume-db-backups` as an external cluster through the plugin, `serverName: lume-db`), and point the API
+`canja-db-backups` as an external cluster through the plugin, `serverName: canja-db`), and point the API
 at it. The new cluster has no WAL archiver until one is configured, and then under another `serverName`,
-so its history never mixes with `lume-db`'s in the bucket.
+so its history never mixes with `canja-db`'s in the bucket.
 
-## lume-api's configuration
+## canja-api's configuration
 
 Every setting, with its production value, is in `canja-api`'s `docs/configuration.md`. The chart
 passes them as environment variables, from the sources below. `values.yaml`'s `config` names each one
@@ -319,11 +319,11 @@ the variables already named that way, such as `CANJA_ADMIN_APIKEYHASH`.
 
 The chart's probes are the API's `/actuator/health/liveness` and `/actuator/health/readiness`, on the
 management port, 8081, which its Service doesn't expose; the Service exposes only port 8080, which the
-tunnel and lume-cellar reach.
+tunnel and canja-cellar reach.
 
 The API trusts `CF-Connecting-IP` for the client's address (`canja-api`'s `limits.md`), so the chart's
-`NetworkPolicy`, `lume-api`, lets only callers whose header can be trusted reach the API: port 8080
-from the `cloudflared` namespace, whose requests carry Cloudflare's header, and from lume-cellar's pods,
+`NetworkPolicy`, `canja-api`, lets only callers whose header can be trusted reach the API: port 8080
+from the `cloudflared` namespace, whose requests carry Cloudflare's header, and from canja-cellar's pods,
 which call without it; port 8081 only from the `monitoring` namespace, for Alloy's scrape. Anything
 else reaches neither port, except what runs on the node itself: k3s enforces network policies with
 kube-router, which always allows traffic from the pod's own node, so the kubelet's probes need no rule,
@@ -335,22 +335,22 @@ The pod asks for 250m of CPU and 768Mi, with 768Mi as its memory limit and the J
 it; one replica, replaced without dropping to none. A new setting goes into this table, and its value
 into `environments/production/`, in a `canja-infra` task the app's task depends on.
 
-## lume-cellar's configuration
+## canja-cellar's configuration
 
 Every setting is in `canja-cellar`'s `docs/conventions.md` (Running). The chart passes them as
 environment variables under the names it gives, from `values.yaml`'s `env` and from Terraform's Secret
-`lume-cellar-terraform`:
+`canja-cellar-terraform`:
 
 | From | Settings |
 |---|---|
-| `values.yaml` | `CANJA_API_URL`, the API's Service, `http://lume-api.lume.svc.cluster.local:8080`, so its calls never leave the cluster; `SITE_URL`, `https://garrafeira.canja.pt`; `SENTRY_ENVIRONMENT`, `production` |
+| `values.yaml` | `CANJA_API_URL`, the API's Service, `http://canja-api.canja.svc.cluster.local:8080`, so its calls never leave the cluster; `SITE_URL`, `https://garrafeira.canja.pt`; `SENTRY_ENVIRONMENT`, `production` |
 | Terraform's Secret | `SENTRY_DSN`, the Sentry project `canja-cellar`'s public DSN |
 
-lume-cellar has no hand-made secret, so its application's only other source is the repo itself, for
+canja-cellar has no hand-made secret, so its application's only other source is the repo itself, for
 `$values`; its image is pulled with `ghcr-pull`, the same pull secret as the API's. One replica,
-replaced without dropping to none, in `lume`. Its startup, liveness and readiness probes read
+replaced without dropping to none, in `canja`. Its startup, liveness and readiness probes read
 `/health` on port 3000, so a pod whose health check keeps failing is restarted; its Service,
-`lume-cellar`, exposes port 3000. It has no service account token, since it never calls Kubernetes.
+`canja-cellar`, exposes port 3000. It has no service account token, since it never calls Kubernetes.
 It runs as uid and gid 1000, the image's owner, with a read-only root filesystem, except Next.js's
 image cache, `/app/.next/cache`, an `emptyDir` that a restart empties. It asks for 50m of CPU and
 256Mi, with 256Mi as its memory limit. It has no metrics (`canja-cellar`'s conventions, Running); its
@@ -358,7 +358,7 @@ JSON log lines reach Loki as every pod's do (see Monitoring). A new setting goes
 and its value into `environments/production/canja-cellar/`, in a `canja-infra` task the app's task
 depends on.
 
-Cloudflare keeps lume-cellar's resized photos, `/_next/image` on `garrafeira.canja.pt`, for up to 30
+Cloudflare keeps canja-cellar's resized photos, `/_next/image` on `garrafeira.canja.pt`, for up to 30
 days, as its `minimumCacheTTL` says: the zone's cache rules, the ruleset `lume-cache` in the
 `http_request_cache_settings` phase, make that path cacheable, since Cloudflare doesn't cache a path with
 no file extension by default, and set its edge TTL to 30 days whatever the origin's `Cache-Control` says;
@@ -400,9 +400,9 @@ A new address is a new rule.
 The zone's one rate limiting rule, `lume-flood`, in the ruleset `lume-rate-limits` in the
 `http_ratelimit` phase, stops a flood from one address before it reaches the cluster, never ordinary
 use: an address that makes more than 300 requests in 10 seconds gets a 429 for 10 seconds. It is
-Cloudflare's half of the rate limits in `canja-backlog`'s Target architecture (doc-43); `lume-api`
+Cloudflare's half of the rate limits in `canja-backlog`'s Target architecture (doc-43); `canja-api`
 limits each caller itself. Hosted agents call `/mcp` and `/oauth/token` from a few shared addresses,
-so 300 in 10 seconds is well over what `lume-api` lets any one caller make (100 in 10 seconds for a
+so 300 in 10 seconds is well over what `canja-api` lets any one caller make (100 in 10 seconds for a
 person).
 
 The Free plan allows one rule, which can't match a host, so it matches every path in the zone: every
@@ -417,17 +417,17 @@ Browser Integrity Check (`cloudflare_zone_setting` `browser_check`), and, in
 `cloudflare_bot_management`, Bot Fight Mode (`fight_mode` false), the blocking of AI crawlers
 (`ai_bots_protection`), of AI assistants and agents (`ai_user`), of each personal AI agent (`ai_agents`:
 Anthropic's, OpenAI's, Google's and the rest) and of content bots (`content_bots_protection`), all
-`disabled`. The flood rule and `lume-api`'s own limits stand in for them.
+`disabled`. The flood rule and `canja-api`'s own limits stand in for them.
 
 ## The tunnel
 
-`api.canja.pt` reaches `lume-api`, `garrafeira.canja.pt` reaches `lume-cellar`, and
+`api.canja.pt` reaches `canja-api`, `garrafeira.canja.pt` reaches `canja-cellar`, and
 `argocd.canja.pt` reaches Argo CD's UI, behind Cloudflare Access (see Argo CD's UI), through a
 Cloudflare Tunnel, `lume-tunnel`, so nothing in the cluster accepts a connection from the internet (the
 firewall lets in only the Kubernetes API). Terraform holds the tunnel and its configuration, which
 Cloudflare keeps (`config_src = "cloudflare"`): `api.canja.pt` goes to
-`http://lume-api.lume.svc.cluster.local:8080`, `garrafeira.canja.pt` to
-`http://lume-cellar.lume.svc.cluster.local:3000`, `argocd.canja.pt` to
+`http://canja-api.canja.svc.cluster.local:8080`, `garrafeira.canja.pt` to
+`http://canja-cellar.canja.svc.cluster.local:3000`, `argocd.canja.pt` to
 `http://argocd-server.argocd.svc.cluster.local:80`, and any other hostname gets a 404. The `api`,
 `garrafeira` and `argocd` records are proxied CNAMEs to `<tunnel id>.cfargotunnel.com`. A new public hostname is a new
 rule there, before the 404, and a new record.
@@ -437,7 +437,7 @@ cloudflared, two replicas from `charts/cloudflared` with the image's tag pinned 
 from the Secret `cloudflared-token`; it doesn't update itself (`--no-autoupdate`). Each replica is ready
 once it holds a connection to Cloudflare (`/ready` on its metrics port, 2000), and is restarted when it
 loses it for 30 seconds; it asks for 20m of CPU and 64 Mi, with 128 Mi as its limit. Each replica holds
-its own connections, and either one's can carry requests, so the API and lume-cellar keep answering
+its own connections, and either one's can carry requests, so the API and canja-cellar keep answering
 while one restarts. It has no service account token, since it never calls Kubernetes. Behind the
 tunnel, Cloudflare still terminates TLS for `api`, `garrafeira` and `argocd`; the zone's Full (strict) setting
 doesn't apply to them, since no origin certificate is involved.
@@ -458,7 +458,7 @@ hostname never resolves without Access in front of it.
 
 From the UI you may refresh and sync, such as when a sync has used up its retries. Every application
 still syncs from `main` and heals itself, so an edit made there is undone. A deletion isn't: deleting an
-application there deletes what it runs too, and `lume-db` would come back empty, to be restored from its
+application there deletes what it runs too, and `canja-db` would come back empty, to be restored from its
 backups (see Backups). The `argocd` CLI doesn't reach it from outside the cluster, since Access stands in
 front.
 
@@ -539,10 +539,10 @@ collector:
 | Collects | How | Sends to |
 |---|---|---|
 | The node's and the pods' metrics | The kubelet, cAdvisor, kube-state-metrics and Node Exporter, with the chart's default lists of metrics to keep, every minute | Prometheus |
-| The API's and the database's metrics | Any pod annotated `k8s.grafana.com/scrape: "true"`, at the port and path its annotations name, with no token (the chart would send Alloy's service account token, which the API reads as a session and refuses): `lume-api` at 8081, `/actuator/prometheus`; `lume-db`, through CloudNativePG's `inheritedMetadata`, at its exporter's 9187 on the `postgres` container | Prometheus |
+| The API's and the database's metrics | Any pod annotated `k8s.grafana.com/scrape: "true"`, at the port and path its annotations name, with no token (the chart would send Alloy's service account token, which the API reads as a session and refuses): `canja-api` at 8081, `/actuator/prometheus`; `canja-db`, through CloudNativePG's `inheritedMetadata`, at its exporter's 9187 on the `postgres` container | Prometheus |
 | Every pod's logs | Their files under `/var/log/pods`, new lines only | Loki |
 | The node's logs | k3s's unit in the journal | Loki |
-| The API's traces | OTLP over HTTP on port 4318 of the Service `k8s-monitoring-alloy`, which `lume-api`'s `values.yaml` points `management.opentelemetry.tracing.export.otlp.endpoint` at | The OTLP gateway |
+| The API's traces | OTLP over HTTP on port 4318 of the Service `k8s-monitoring-alloy`, which `canja-api`'s `values.yaml` points `management.opentelemetry.tracing.export.otlp.endpoint` at | The OTLP gateway |
 
 A new app's metrics are scraped by annotating its pods the same way.
 
@@ -553,12 +553,12 @@ stack service account, `lume-terraform` (Admin), and its token, both made with C
 provider manages synthetic monitoring, with the access token of `grafana_synthetic_monitoring_installation`,
 which publishes its results through the access policy `lume-synthetic-monitoring`.
 
-- **The uptime checks**, one per app in `uptime_checks`: `lume-api-health`,
-  `GET https://api.canja.pt/health`, and `lume-cellar-health`,
+- **The uptime checks**, one per app in `uptime_checks`: `canja-api-health`,
+  `GET https://api.canja.pt/health`, and `canja-cellar-health`,
   `GET https://garrafeira.canja.pt/health`, each every 4 minutes from Frankfurt (probe 22) and London
   (21), failing on anything but a 2xx over TLS. Grafana's checks page shows 22,320 runs a month each,
   44,640 together, of the free tier's 100,000; but its quota counted the API's check alone, every 2
-  minutes, as 86,400 when it refused lume-cellar's, twice what that page showed for it. By the quota's
+  minutes, as 86,400 when it refused canja-cellar's, twice what that page showed for it. By the quota's
   count the two checks take about 86,400, so there is no room for a third.
 - **Contact points**: `lume-email` emails `ALERT_EMAIL`; `lume-urgent` sends to Grafana IRM's
   integration `lume-urgent`, whose escalation chain `lume-urgent` notifies you with your important
@@ -573,13 +573,13 @@ which publishes its results through the access policy `lume-synthetic-monitoring
 
 | Rule | Level | Fires when | Reads |
 |---|---|---|---|
-| API unreachable | `urgent` | `lume-api-health`'s latest run fails from both places | `probe_success` |
-| lume-cellar unreachable | `urgent` | `lume-cellar-health`'s latest run fails from both places | `probe_success` |
-| API keeps restarting | `urgent` | `lume-api` restarts 3 times in 15 minutes | `kube_pod_container_status_restarts_total` |
+| API unreachable | `urgent` | `canja-api-health`'s latest run fails from both places | `probe_success` |
+| canja-cellar unreachable | `urgent` | `canja-cellar-health`'s latest run fails from both places | `probe_success` |
+| API keeps restarting | `urgent` | `canja-api` restarts 3 times in 15 minutes | `kube_pod_container_status_restarts_total` |
 | Node out of memory | `urgent` | Above 90% for 10 minutes | Node Exporter's memory |
 | Node out of disk | `urgent` | The root filesystem above 90% | Node Exporter's filesystem |
-| lume-cellar keeps restarting | `email` | `lume-cellar` restarts 3 times in 15 minutes | `kube_pod_container_status_restarts_total` |
-| Errors rising | `email` | More than 1% of requests to `lume` answer 5xx, over 5 minutes, for 15 minutes | `http_server_requests_seconds_count` |
+| canja-cellar keeps restarting | `email` | `canja-cellar` restarts 3 times in 15 minutes | `kube_pod_container_status_restarts_total` |
+| Errors rising | `email` | More than 1% of requests to `canja` answer 5xx, over 5 minutes, for 15 minutes | `http_server_requests_seconds_count` |
 | An event can't be delivered | `email` | A listener has an event that failed 10 times | `canja_event_stuck` |
 | A job failed | `email` | A job's run ends in an error, in the last 10 minutes | `canja_job_run_seconds_count{outcome="failed"}` |
 | A job stopped running | `email` | A job's newest success, across pods, is older than twice its interval | `canja_job_last_success_seconds`, `canja_job_interval_seconds` |
@@ -602,9 +602,9 @@ projects and their keys. Each project's team is `cantilevr`, since CI's token ca
 
 | Project | Platform | Its DSN reaches |
 |---|---|---|
-| `canja-api` | `java-spring-boot` | `SENTRY_DSN` in `lume-api-terraform` |
+| `canja-api` | `java-spring-boot` | `SENTRY_DSN` in `canja-api-terraform` |
 | `canja-console` | `javascript-react` | The output `console_sentry_dsn`, for Console's build |
-| `canja-cellar` | `javascript-nextjs` | `SENTRY_DSN` in `lume-cellar-terraform` |
+| `canja-cellar` | `javascript-nextjs` | `SENTRY_DSN` in `canja-cellar-terraform` |
 
 Each project has one key, Terraform's, and no default key. The keys have no rate limit, since the
 Developer plan has none, so a looping bug can use up the month's 5,000 errors. Each project's alert, `A

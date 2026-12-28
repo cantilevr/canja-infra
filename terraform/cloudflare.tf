@@ -172,11 +172,11 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lume" {
     ingress = [
       {
         hostname = "api.canja.pt"
-        service  = "http://lume-api.lume.svc.cluster.local:8080"
+        service  = "http://canja-api.canja.svc.cluster.local:8080"
       },
       {
         hostname = "garrafeira.canja.pt"
-        service  = "http://lume-cellar.lume.svc.cluster.local:3000"
+        service  = "http://canja-cellar.canja.svc.cluster.local:3000"
       },
       {
         hostname = "argocd.canja.pt"
@@ -423,6 +423,25 @@ resource "cloudflare_account_token" "db_backups" {
     permission_groups = [{ id = data.cloudflare_account_api_token_permission_groups_list.r2_write.result[0].id }]
     resources = jsonencode({
       "com.cloudflare.edge.r2.bucket.${local.account_id}_${cloudflare_r2_bucket.db_backups.jurisdiction}_${cloudflare_r2_bucket.db_backups.name}" = "*"
+    })
+  }]
+}
+
+resource "cloudflare_r2_bucket" "canja_db_backups" {
+  account_id   = local.account_id
+  name         = "canja-db-backups"
+  jurisdiction = "eu"
+}
+
+resource "cloudflare_account_token" "canja_db_backups" {
+  account_id = local.account_id
+  name       = "canja-db-backups"
+
+  policies = [{
+    effect            = "allow"
+    permission_groups = [{ id = data.cloudflare_account_api_token_permission_groups_list.r2_write.result[0].id }]
+    resources = jsonencode({
+      "com.cloudflare.edge.r2.bucket.${local.account_id}_${cloudflare_r2_bucket.canja_db_backups.jurisdiction}_${cloudflare_r2_bucket.canja_db_backups.name}" = "*"
     })
   }]
 }

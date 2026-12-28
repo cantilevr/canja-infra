@@ -4,9 +4,9 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: lume-db
+  name: canja-db
   labels:
-    app.kubernetes.io/name: lume-db
+    app.kubernetes.io/name: canja-db
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   instances: 1
@@ -32,17 +32,17 @@ spec:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
-        barmanObjectName: lume-db-backups
+        barmanObjectName: canja-db-backups
   bootstrap:
     initdb:
-      database: lume
-      owner: lume_owner
+      database: canja
+      owner: canja_owner
       secret:
-        name: lume-db-owner
+        name: canja-db-owner
   managed:
     roles:
-      - name: lume_app
+      - name: canja_app
         ensure: present
         login: true
         passwordSecret:
-          name: lume-db-lume-app
+          name: canja-db-canja-app

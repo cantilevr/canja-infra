@@ -1,0 +1,5 @@
+apiVersion: v2
+name: canja-db
+description: Canja's Postgres, run by CloudNativePG
+type: application
+version: 0.1.0

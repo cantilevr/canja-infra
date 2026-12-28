@@ -5,6 +5,6 @@ image:
 replicas: 0
 
 env:
-  CANJA_API_URL: http://lume-api.lume.svc.cluster.local:8080
+  CANJA_API_URL: http://canja-api.canja.svc.cluster.local:8080
   SITE_URL: https://garrafeira.canja.pt
   SENTRY_ENVIRONMENT: production
