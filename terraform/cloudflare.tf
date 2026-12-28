@@ -74,29 +74,19 @@ resource "cloudflare_ruleset" "rate_limits" {
 }
 
 # Resend's records were added by hand, to verify the domain (docs/README.md, One-time steps).
-data "cloudflare_dns_records" "resend" {
-  for_each = {
-    send  = "send.canja.pt"
-    rsend = "rsend.canja.pt"
-    dkim  = "resend._domainkey.canja.pt"
-  }
-  zone_id = local.zone_id
-  name    = { exact = each.value }
-}
-
 import {
   to = cloudflare_dns_record.canja_resend_send
-  id = "${local.zone_id}/${one(data.cloudflare_dns_records.resend["send"].result).id}"
+  id = "${local.zone_id}/7b485fa3c18a8fdad082a41365e2c58b"
 }
 
 import {
   to = cloudflare_dns_record.canja_resend_rsend
-  id = "${local.zone_id}/${one(data.cloudflare_dns_records.resend["rsend"].result).id}"
+  id = "${local.zone_id}/d40622344bf2dcba0a94ead248a1f6bc"
 }
 
 import {
   to = cloudflare_dns_record.canja_resend_dkim
-  id = "${local.zone_id}/${one(data.cloudflare_dns_records.resend["dkim"].result).id}"
+  id = "${local.zone_id}/a7765ff3c0b3a91f07c31d56f8a0101f"
 }
 
 resource "cloudflare_dns_record" "canja_resend_send" {

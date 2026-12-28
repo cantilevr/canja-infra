@@ -381,8 +381,8 @@ TXT on `resend._domainkey`, their values in `resend.auto.tfvars`; and a DMARC TX
 `resend.auto.tfvars`.
 
 Canja receives mail through Cloudflare Email Routing, which Terraform turns on for the zone with
-`cloudflare_email_routing_dns`. It has no name: Cloudflare takes a name as a subdomain, and refuses the
-apex's (code 2007); with none, creating it turns Email Routing on for the apex, as Cloudflare's support
+`cloudflare_email_routing_dns`, though it doesn't notice if it is turned off. It has no name: Cloudflare
+takes a name as a subdomain, and refuses the apex's (code 2007); with none, creating it turns Email Routing on for the apex, as Cloudflare's support
 answered in cloudflare/terraform-provider-cloudflare#5890. Cloudflare adds and locks its own records (the MX records
 and SPF TXT at the apex, and a DKIM TXT on a `_domainkey` name of its own), so they aren't written in
 Terraform. One rule, `lume-privacidade`, forwards `privacidade@canja.pt`, Canja's contact address in
