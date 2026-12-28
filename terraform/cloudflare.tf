@@ -1,14 +1,14 @@
 provider "cloudflare" {}
 
-data "cloudflare_zone" "lume" {
+data "cloudflare_zone" "canja" {
   filter = {
     name = "canja.pt"
   }
 }
 
 locals {
-  zone_id    = data.cloudflare_zone.lume.zone_id
-  account_id = data.cloudflare_zone.lume.account.id
+  zone_id    = data.cloudflare_zone.canja.zone_id
+  account_id = data.cloudflare_zone.canja.account.id
 }
 
 resource "cloudflare_zone_setting" "ssl" {
@@ -36,7 +36,7 @@ resource "cloudflare_zone_setting" "browser_check" {
   value      = "off"
 }
 
-resource "cloudflare_bot_management" "lume" {
+resource "cloudflare_bot_management" "canja" {
   zone_id                 = local.zone_id
   fight_mode              = false
   ai_bots_protection      = "disabled"
@@ -52,22 +52,16 @@ resource "cloudflare_bot_management" "lume" {
   }
 }
 
-# canja.pt came with its own rate limiting ruleset, and the zone can have only one.
-import {
-  to = cloudflare_ruleset.rate_limits
-  id = "zones/${local.zone_id}/145638e13c96417b92480c4881400bf6"
-}
-
 # The Free plan allows one rule, which can't match a host, so it covers the whole zone (docs/README.md, The zone).
 resource "cloudflare_ruleset" "rate_limits" {
   zone_id = local.zone_id
-  name    = "lume-rate-limits"
+  name    = "canja-rate-limits"
   kind    = "zone"
   phase   = "http_ratelimit"
 
   rules = [{
-    ref         = "lume_flood"
-    description = "lume-flood"
+    ref         = "canja_flood"
+    description = "canja-flood"
     expression  = "http.request.uri.path wildcard \"/*\""
     action      = "block"
     ratelimit = {
@@ -130,7 +124,7 @@ resource "cloudflare_dns_record" "dmarc" {
 }
 
 # No name: Cloudflare takes a name as a subdomain to enable, and refuses the apex (code 2007).
-resource "cloudflare_email_routing_dns" "lume" {
+resource "cloudflare_email_routing_dns" "canja" {
   zone_id = local.zone_id
 }
 
@@ -141,7 +135,7 @@ resource "cloudflare_email_routing_address" "inbox" {
 
 resource "cloudflare_email_routing_rule" "privacidade" {
   zone_id = local.zone_id
-  name    = "lume-privacidade"
+  name    = "canja-privacidade"
   enabled = true
 
   matchers = [{
@@ -155,18 +149,18 @@ resource "cloudflare_email_routing_rule" "privacidade" {
     value = [cloudflare_email_routing_address.inbox.email]
   }]
 
-  depends_on = [cloudflare_email_routing_dns.lume]
+  depends_on = [cloudflare_email_routing_dns.canja]
 }
 
-resource "cloudflare_zero_trust_tunnel_cloudflared" "lume" {
+resource "cloudflare_zero_trust_tunnel_cloudflared" "canja" {
   account_id = local.account_id
-  name       = "lume-tunnel"
+  name       = "canja-tunnel"
   config_src = "cloudflare"
 }
 
-resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lume" {
+resource "cloudflare_zero_trust_tunnel_cloudflared_config" "canja" {
   account_id = local.account_id
-  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.lume.id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.canja.id
 
   config = {
     ingress = [
@@ -189,16 +183,16 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lume" {
   }
 }
 
-data "cloudflare_zero_trust_tunnel_cloudflared_token" "lume" {
+data "cloudflare_zero_trust_tunnel_cloudflared_token" "canja" {
   account_id = local.account_id
-  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.lume.id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.canja.id
 }
 
 resource "cloudflare_dns_record" "api" {
   zone_id = local.zone_id
   name    = "api.canja.pt"
   type    = "CNAME"
-  content = "${cloudflare_zero_trust_tunnel_cloudflared.lume.id}.cfargotunnel.com"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.canja.id}.cfargotunnel.com"
   proxied = true
   ttl     = 1
 }
@@ -207,21 +201,21 @@ resource "cloudflare_dns_record" "cellar" {
   zone_id = local.zone_id
   name    = "garrafeira.canja.pt"
   type    = "CNAME"
-  content = "${cloudflare_zero_trust_tunnel_cloudflared.lume.id}.cfargotunnel.com"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.canja.id}.cfargotunnel.com"
   proxied = true
   ttl     = 1
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "email_code" {
   account_id = local.account_id
-  name       = "lume-email-code"
+  name       = "canja-email-code"
   type       = "onetimepin"
   config     = {}
 }
 
 resource "cloudflare_zero_trust_access_policy" "argocd" {
   account_id = local.account_id
-  name       = "lume-argocd"
+  name       = "canja-argocd"
   decision   = "allow"
 
   include = [{
@@ -231,7 +225,7 @@ resource "cloudflare_zero_trust_access_policy" "argocd" {
 
 resource "cloudflare_zero_trust_access_application" "argocd" {
   account_id       = local.account_id
-  name             = "lume-argocd"
+  name             = "canja-argocd"
   type             = "self_hosted"
   domain           = "argocd.canja.pt"
   allowed_idps     = [cloudflare_zero_trust_access_identity_provider.email_code.id]
@@ -247,7 +241,7 @@ resource "cloudflare_dns_record" "argocd" {
   zone_id = local.zone_id
   name    = "argocd.canja.pt"
   type    = "CNAME"
-  content = "${cloudflare_zero_trust_tunnel_cloudflared.lume.id}.cfargotunnel.com"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.canja.id}.cfargotunnel.com"
   proxied = true
   ttl     = 1
 
@@ -503,7 +497,7 @@ resource "cloudflare_dns_record" "www" {
 
 resource "cloudflare_ruleset" "redirects" {
   zone_id = local.zone_id
-  name    = "lume-redirects"
+  name    = "canja-redirects"
   kind    = "zone"
   phase   = "http_request_dynamic_redirect"
 
@@ -526,13 +520,13 @@ resource "cloudflare_ruleset" "redirects" {
 
 resource "cloudflare_ruleset" "cache" {
   zone_id = local.zone_id
-  name    = "lume-cache"
+  name    = "canja-cache"
   kind    = "zone"
   phase   = "http_request_cache_settings"
 
   rules = [{
     ref         = "cellar_resized_photos"
-    description = "lume-cellar's resized photos, fresh for 30 days; errors never kept"
+    description = "canja-cellar's resized photos, fresh for 30 days; errors never kept"
     expression  = "http.host eq \"garrafeira.canja.pt\" and http.request.uri.path eq \"/_next/image\""
     action      = "set_cache_settings"
     action_parameters = {
@@ -547,4 +541,24 @@ resource "cloudflare_ruleset" "cache" {
       }
     }
   }]
+}
+
+moved {
+  from = cloudflare_bot_management.lume
+  to   = cloudflare_bot_management.canja
+}
+
+moved {
+  from = cloudflare_email_routing_dns.lume
+  to   = cloudflare_email_routing_dns.canja
+}
+
+moved {
+  from = cloudflare_zero_trust_tunnel_cloudflared.lume
+  to   = cloudflare_zero_trust_tunnel_cloudflared.canja
+}
+
+moved {
+  from = cloudflare_zero_trust_tunnel_cloudflared_config.lume
+  to   = cloudflare_zero_trust_tunnel_cloudflared_config.canja
 }

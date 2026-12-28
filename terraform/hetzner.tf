@@ -134,7 +134,7 @@ locals {
 }
 
 resource "hcloud_ssh_key" "admin" {
-  name       = "lume-admin"
+  name       = "canja-admin"
   public_key = var.admin_ssh_public_key
 }
 

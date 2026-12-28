@@ -231,7 +231,7 @@ Canja runs on one Hetzner Cloud server running k3s, `canja-server`, in the proje
 |---|---|
 | `canja-server` | A `cax21`: 4 Arm vCPUs, 8 GB and an 80 GB disk, in `nbg1` (Nuremberg), on Ubuntu 24.04, with a public IPv4 and IPv6 address. Delete and rebuild protection are on, so neither Terraform nor the console removes it without turning them off first. No Hetzner backups: the cluster is rebuilt from this repo, and the database's data comes back from R2 |
 | `canja-firewall` | Lets in only TCP 6443, the Kubernetes API, from anywhere, since CI reaches it from GitHub's runners; k3s accepts only a client certificate signed by its client CA. Everything going out is allowed. SSH is closed: opening 22 is a pull request |
-| `lume-admin` | The SSH key in `admin.auto.tfvars`, root's only key on the server |
+| `canja-admin` | The SSH key in `admin.auto.tfvars`, root's only key on the server |
 
 cloud-init installs k3s once, at the server's first boot (retrying the download, and stopping at the first
 failure), from its install script at the version
@@ -356,7 +356,7 @@ and its value into `environments/production/canja-cellar/`, in a `canja-infra` t
 depends on.
 
 Cloudflare keeps canja-cellar's resized photos, `/_next/image` on `garrafeira.canja.pt`, for up to 30
-days, as its `minimumCacheTTL` says: the zone's cache rules, the ruleset `lume-cache` in the
+days, as its `minimumCacheTTL` says: the zone's cache rules, the ruleset `canja-cache` in the
 `http_request_cache_settings` phase, make that path cacheable, since Cloudflare doesn't cache a path with
 no file extension by default, and set its edge TTL to 30 days whatever the origin's `Cache-Control` says;
 a 4xx or 5xx is never kept. A photo seldom asked for can leave Cloudflare's cache sooner, since Cloudflare
@@ -386,7 +386,7 @@ Canja receives mail through Cloudflare Email Routing, which Terraform turns on f
 takes a name as a subdomain, and refuses the apex's (code 2007); with none, creating it turns Email Routing on for the apex, as Cloudflare's support
 answered in cloudflare/terraform-provider-cloudflare#5890. Cloudflare adds and locks its own records (the MX records
 and SPF TXT at the apex, and a DKIM TXT on a `_domainkey` name of its own), so they aren't written in
-Terraform. One rule, `lume-privacidade`, forwards `privacidade@canja.pt`, Canja's contact address in
+Terraform. One rule, `canja-privacidade`, forwards `privacidade@canja.pt`, Canja's contact address in
 the legal texts, to `ALERT_EMAIL`, the one destination address, which Cloudflare forwards to only once it
 is verified (One-time steps). Changing `ALERT_EMAIL` replaces the destination with a new one, which
 nothing reaches until its link is clicked too. There is no catch-all: mail to any other address bounces.
@@ -394,7 +394,7 @@ A new address is a new rule.
 
 ### Floods and bots
 
-The zone's one rate limiting rule, `lume-flood`, in the ruleset `lume-rate-limits` in the
+The zone's one rate limiting rule, `canja-flood`, in the ruleset `canja-rate-limits` in the
 `http_ratelimit` phase, stops a flood from one address before it reaches the cluster, never ordinary
 use: an address that makes more than 300 requests in 10 seconds gets a 429 for 10 seconds. It is
 Cloudflare's half of the rate limits in `canja-backlog`'s Target architecture (doc-43); `canja-api`
@@ -420,7 +420,7 @@ Anthropic's, OpenAI's, Google's and the rest) and of content bots (`content_bots
 
 `api.canja.pt` reaches `canja-api`, `garrafeira.canja.pt` reaches `canja-cellar`, and
 `argocd.canja.pt` reaches Argo CD's UI, behind Cloudflare Access (see Argo CD's UI), through a
-Cloudflare Tunnel, `lume-tunnel`, so nothing in the cluster accepts a connection from the internet (the
+Cloudflare Tunnel, `canja-tunnel`, so nothing in the cluster accepts a connection from the internet (the
 firewall lets in only the Kubernetes API). Terraform holds the tunnel and its configuration, which
 Cloudflare keeps (`config_src = "cloudflare"`): `api.canja.pt` goes to
 `http://canja-api.canja.svc.cluster.local:8080`, `garrafeira.canja.pt` to
@@ -449,8 +449,8 @@ failed. There are two sign-ins:
    says one was sent.
 2. Argo CD's own `admin` login. Dex is off, so there is no other.
 
-Terraform holds the Access application and its policy, both `lume-argocd`, and the login method,
-`lume-email-code`, the only one the application takes. The DNS record depends on the application, so the
+Terraform holds the Access application and its policy, both `canja-argocd`, and the login method,
+`canja-email-code`, the only one the application takes. The DNS record depends on the application, so the
 hostname never resolves without Access in front of it.
 
 From the UI you may refresh and sync, such as when a sync has used up its retries. Every application
@@ -506,14 +506,14 @@ Its build variables are the same in production and preview: `NODE_VERSION`, `26`
 `pnpm_config__auth`, the secret Console's build gets. The site has no Sentry.
 
 `www.canja.pt` is a proxied CNAME to `canja.pt`, which nothing reaches: the zone's redirect
-rules, the ruleset `lume-redirects` in the `http_request_dynamic_redirect` phase, answer it with a 301
+rules, the ruleset `canja-redirects` in the `http_request_dynamic_redirect` phase, answer it with a 301
 to `https://canja.pt` with the same path and query string. A new redirect is a new rule there.
 
 ## Monitoring
 
 Grafana Cloud's stack `vividcow650`, in its EU region, was made by hand (One-time steps); Terraform reads
 it by its slug, and its name can't change on the free plan. Terraform makes the access policy
-`lume-alloy`, which can only write metrics, logs and traces to that stack, and a token for it, and writes
+`canja-alloy`, which can only write metrics, logs and traces to that stack, and a token for it, and writes
 into `grafana-cloud`, in `monitoring`, the stack's Prometheus remote write, Loki push and OTLP (`/otlp`) addresses,
 each one's user, and the token. The provider takes CI's `GRAFANA_CLOUD_TOKEN` as
 `GRAFANA_CLOUD_ACCESS_POLICY_TOKEN`.
@@ -545,7 +545,7 @@ A new app's metrics are scraped by annotating its pods the same way.
 Terraform manages the stack's alerting through a second Grafana provider, `grafana.stack`, which uses a
 stack service account, `lume-terraform` (Admin), and its token, both made with CI's cloud token. The same
 provider manages synthetic monitoring, with the access token of `grafana_synthetic_monitoring_installation`,
-which publishes its results through the access policy `lume-synthetic-monitoring`.
+which publishes its results through the access policy `canja-synthetic-monitoring`.
 
 - **The uptime checks**, one per app in `uptime_checks`: `canja-api-health`,
   `GET https://api.canja.pt/health`, and `canja-cellar-health`,
@@ -554,14 +554,20 @@ which publishes its results through the access policy `lume-synthetic-monitoring
   44,640 together, of the free tier's 100,000; but its quota counted the API's check alone, every 2
   minutes, as 86,400 when it refused canja-cellar's, twice what that page showed for it. By the quota's
   count the two checks take about 86,400, so there is no room for a third.
-- **Contact points**: `lume-email` emails `ALERT_EMAIL`; `lume-urgent` sends to Grafana IRM's
-  integration `lume-urgent`, whose escalation chain `lume-urgent` notifies you with your important
+- **Contact points**: `canja-email` emails `ALERT_EMAIL`; `canja-urgent` sends to Grafana IRM's
+  integration `canja-urgent`, whose escalation chain `canja-urgent` notifies you with your important
   notification rule, a push from the IRM app.
 - **The notification policy**: every alert is emailed; one labelled `level=urgent` also goes to
-  `lume-urgent`.
-- **The rules**, in the folder `lume-alerts`, evaluated every minute, in two groups, `lume-urgent` and
-  `lume-email`, after their `level`. A rule with no data is OK. One whose query fails raises a
+  `canja-urgent`.
+- **The rules**, in the folder `canja-alerts`, evaluated every minute, in two groups, `canja-urgent` and
+  `canja-email`, after their `level`. A rule with no data is OK. One whose query fails raises a
   `DatasourceError` with the rule's labels, so it goes where the rule would: an urgent rule's pages too.
+- The `lume-*` access policies, tokens, service account, contact points and IRM integration, which Grafana
+  can't rename or whose link has to change, are still in Terraform beside the `canja-*` ones until a second
+  landing. `grafana.stack` still uses two: `lume-terraform`'s token, and the access token of the first
+  synthetic monitoring installation.
+- The IRM integration's link pages whoever is on its escalation chain, with no other credential, and this
+  repo's plans are public: it is marked `sensitive` where the contact point uses it.
 - `grafana.stack` authenticates with `lume-terraform`'s token from Terraform's state: revoking or
   replacing that token outside Terraform breaks every plan until a targeted apply makes a new one.
 
