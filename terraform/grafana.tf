@@ -346,7 +346,7 @@ resource "grafana_apps_notifications_receiver_v1beta1" "canja_urgent" {
   }
 }
 
-# A contact point's uid can't change, and the integration's link was in public plans: these go in the second landing too.
+# A contact point's uid can't change, and the integration needs a new link: these go in the second landing too.
 resource "grafana_oncall_integration" "urgent" {
   provider = grafana.stack
   name     = "lume-urgent"
