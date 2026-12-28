@@ -125,8 +125,8 @@ resource "kubernetes_secret_v1" "lume_api" {
     SPRING_FLYWAY_USER          = local.db_owner
     SPRING_FLYWAY_PASSWORD      = random_password.db_owner.result
     SENTRY_DSN                  = sentry_key.api.dsn["public"]
-    CANJA_FILES_ACCESSKEYID     = cloudflare_account_token.files.id
-    CANJA_FILES_SECRETACCESSKEY = sha256(cloudflare_account_token.files.value)
+    CANJA_FILES_ACCESSKEYID     = cloudflare_account_token.canja_files.id
+    CANJA_FILES_SECRETACCESSKEY = sha256(cloudflare_account_token.canja_files.value)
   }
 }
 
