@@ -329,6 +329,65 @@ resource "cloudflare_account_token" "files" {
   }]
 }
 
+resource "cloudflare_r2_bucket" "canja_files" {
+  account_id   = local.account_id
+  name         = "canja-files"
+  jurisdiction = "eu"
+}
+
+resource "cloudflare_r2_bucket_cors" "canja_files" {
+  account_id   = local.account_id
+  bucket_name  = cloudflare_r2_bucket.canja_files.name
+  jurisdiction = cloudflare_r2_bucket.canja_files.jurisdiction
+
+  rules = [{
+    allowed = {
+      origins = [for domain in local.console_domains : "https://${domain}"]
+      methods = ["PUT"]
+      headers = ["Content-Type"]
+    }
+    max_age_seconds = 3600
+  }]
+}
+
+resource "cloudflare_r2_bucket_lifecycle" "canja_files" {
+  account_id   = local.account_id
+  bucket_name  = cloudflare_r2_bucket.canja_files.name
+  jurisdiction = cloudflare_r2_bucket.canja_files.jurisdiction
+
+  rules = [
+    {
+      id         = "Delete pending uploads"
+      enabled    = true
+      conditions = { prefix = "pending/" }
+      delete_objects_transition = {
+        condition = { type = "Age", max_age = 86400 }
+      }
+    },
+    {
+      id         = "Default Multipart Abort Rule"
+      enabled    = true
+      conditions = { prefix = "" }
+      abort_multipart_uploads_transition = {
+        condition = { type = "Age", max_age = 604800 }
+      }
+    },
+  ]
+}
+
+resource "cloudflare_account_token" "canja_files" {
+  account_id = local.account_id
+  name       = "canja-files"
+
+  policies = [{
+    effect            = "allow"
+    permission_groups = [{ id = data.cloudflare_account_api_token_permission_groups_list.r2_write.result[0].id }]
+    resources = jsonencode({
+      "com.cloudflare.edge.r2.bucket.${local.account_id}_${cloudflare_r2_bucket.canja_files.jurisdiction}_${cloudflare_r2_bucket.canja_files.name}" = "*"
+    })
+  }]
+}
+
 locals {
   # pnpm reads registry tokens from the environment, never from the repo's .npmrc.
   pnpm_auth = {

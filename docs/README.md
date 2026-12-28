@@ -460,7 +460,7 @@ front.
 
 ## Files
 
-One R2 bucket for files, `lume-files`, in Terraform, in R2's EU jurisdiction: public, read at
+Production's files are in the R2 bucket `lume-files`, in Terraform, in R2's EU jurisdiction: public, read at
 `files.canja.pt`, its custom domain in Cloudflare, with minimum TLS 1.2; its `r2.dev` address is
 off. Apps upload to it through presigned URLs at R2's S3 address, allowed from Console's address,
 `console.canja.pt`, by its CORS rule: `PUT`, with `Content-Type`. Its lifecycle rules delete what
@@ -472,6 +472,10 @@ API as `canja.files.endpoint` and to Console's build as `UPLOAD_ORIGIN`.
 The API's keys are an account API token, `lume-files`, that Terraform makes, allowed only to read and
 write this bucket's objects: R2's access key id is the token's id, its secret the SHA-256 of the
 token's value.
+
+A second bucket, `canja-files`, will take its place: R2 can't rename a bucket. It has the same
+jurisdiction, CORS rule and lifecycle rules, and a token of its own, `canja-files`. It has no public
+address, and nothing uses it, until production switches to it.
 
 ## Console
 
