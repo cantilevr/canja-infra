@@ -473,6 +473,10 @@ The API's keys are an account API token, `lume-files`, that Terraform makes, all
 write this bucket's objects: R2's access key id is the token's id, its secret the SHA-256 of the
 token's value.
 
+A second bucket, `canja-files`, will take its place: R2 can't rename a bucket. It has the same
+jurisdiction, CORS rule and lifecycle rules, and a token of its own, `canja-files`. It has no public
+address, and nothing in production uses it, until CANJA-430.
+
 ## Console
 
 Cloudflare Pages builds and serves Console: the project `canja-console`, in Terraform, built from
