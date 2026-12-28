@@ -63,7 +63,7 @@ resource "grafana_synthetic_monitoring_installation" "canja" {
   metrics_publisher_key = grafana_cloud_access_policy_token.canja_synthetic_monitoring.token
 }
 
-# Grafana can't rename these. The canja ones take over in two landings: these go once nothing uses them.
+# Grafana can't rename these. The canja ones above take over; these go in a second landing.
 resource "grafana_cloud_access_policy" "alloy" {
   region       = data.grafana_cloud_stack.canja.region_slug
   name         = "lume-alloy"
@@ -301,7 +301,7 @@ resource "grafana_oncall_escalation" "notify_you" {
   position            = 0
 }
 
-resource "grafana_oncall_integration" "urgent" {
+resource "grafana_oncall_integration" "canja_urgent" {
   provider = grafana.stack
   name     = "canja-urgent"
   type     = "grafana_alerting"
@@ -340,12 +340,23 @@ resource "grafana_apps_notifications_receiver_v1beta1" "canja_urgent" {
 
     oncall_v1 {
       uid = "canja-urgent"
-      url = grafana_oncall_integration.urgent.link
+      # Whoever has the link can page, and plans are public.
+      url = sensitive(grafana_oncall_integration.canja_urgent.link)
     }
   }
 }
 
-# Nor these contact points. The canja ones take over in two landings: these go once nothing uses them.
+# A contact point's uid can't change, and the integration's link was in public plans: these go in the second landing too.
+resource "grafana_oncall_integration" "urgent" {
+  provider = grafana.stack
+  name     = "lume-urgent"
+  type     = "grafana_alerting"
+
+  default_route {
+    escalation_chain_id = grafana_oncall_escalation_chain.urgent.id
+  }
+}
+
 resource "grafana_apps_notifications_receiver_v1beta1" "email" {
   provider = grafana.stack
 

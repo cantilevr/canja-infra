@@ -562,9 +562,12 @@ which publishes its results through the access policy `canja-synthetic-monitorin
 - **The rules**, in the folder `canja-alerts`, evaluated every minute, in two groups, `canja-urgent` and
   `canja-email`, after their `level`. A rule with no data is OK. One whose query fails raises a
   `DatasourceError` with the rule's labels, so it goes where the rule would: an urgent rule's pages too.
-- Grafana can't rename an access policy, its token, a service account or a contact point, so the `lume-*`
-  ones are still in Terraform beside the `canja-*` ones, unused but for `lume-terraform`, until they are
-  deleted.
+- The `lume-*` access policies, tokens, service account, contact points and IRM integration, which Grafana
+  can't rename or whose link has to change, are still in Terraform beside the `canja-*` ones until a second
+  landing. `grafana.stack` still uses two: `lume-terraform`'s token, and the access token of the first
+  synthetic monitoring installation.
+- The IRM integration's link pages whoever is on its escalation chain, with no other credential, and this
+  repo's plans are public: it is marked `sensitive` where the contact point uses it.
 - `grafana.stack` authenticates with `lume-terraform`'s token from Terraform's state: revoking or
   replacing that token outside Terraform breaks every plan until a targeted apply makes a new one.
 
