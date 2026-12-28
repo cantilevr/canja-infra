@@ -98,7 +98,7 @@ Accounts and keys, before any task:
 
 Then, in order, as the tasks that need them come up:
 
-1. Turn R2 on in Cloudflare, create the state bucket `lume-terraform-state` and an R2 token for it.
+1. Turn R2 on in Cloudflare, create the state bucket `canja-terraform-state` and an R2 token for it.
 2. Put the providers' tokens in the repo's GitHub Actions secrets (see Credentials).
 3. Generate the age key; keep its private half in your password manager; put its public half in
    `.sops.yaml`.
@@ -138,7 +138,7 @@ Then, in order, as the tasks that need them come up:
 
 ## Terraform's state
 
-In the R2 bucket `lume-terraform-state`, in R2's EU jurisdiction (its S3 address has `.eu.`), through Terraform's S3 backend, with S3's lock file
+In the R2 bucket `canja-terraform-state`, in R2's EU jurisdiction (its S3 address has `.eu.`), through Terraform's S3 backend, with S3's lock file
 (`use_lockfile`). The state holds the secrets Terraform generates, so the bucket is private and its
 keys are only in CI and on your machine, in `.env` (`.env.example` lists them). Terraform doesn't read
 that file: load it first, from the repo's root, with `set -a; . ./.env; set +a`.
