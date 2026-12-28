@@ -33,7 +33,7 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "lume-terraform-state"
+    bucket = "canja-terraform-state"
     key    = "terraform.tfstate"
     region = "auto"
     endpoints = {
