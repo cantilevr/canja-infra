@@ -1,5 +1,5 @@
 image:
-  tag: "7a42dcba80547ac9a423e1749cd018bfc738bd2f"
+  tag: "2a0e72845494e5b0b72367af5c01f92c842422c2"
 
 env:
   CANJA_API_URL: http://canja-api.canja.svc.cluster.local:8080
