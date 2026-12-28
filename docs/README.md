@@ -229,7 +229,7 @@ Canja runs on one Hetzner Cloud server running k3s, `canja-server`, in the proje
 
 | Piece | Is |
 |---|---|
-| `canja-server` | A `cax21`: 4 Arm vCPUs, 8 GB and an 80 GB disk, in `nbg1` (Nuremberg), on Ubuntu 24.04, with a public IPv4 and IPv6 address. Delete and rebuild protection are on, so nobody removes it in the console without turning them off first; Terraform's provider lifts them by itself, so a plan that deletes the server is stopped only by reading it. No Hetzner backups: the cluster is rebuilt from this repo, and the database's data comes back from R2 |
+| `canja-server` | A `cax21`: 4 Arm vCPUs, 8 GB and an 80 GB disk, in `nbg1` (Nuremberg), on Ubuntu 24.04, with a public IPv4 and IPv6 address. Delete and rebuild protection are on, so neither Terraform nor the console removes it without turning them off first. No Hetzner backups: the cluster is rebuilt from this repo, and the database's data comes back from R2 |
 | `canja-firewall` | Lets in only TCP 6443, the Kubernetes API, from anywhere, since CI reaches it from GitHub's runners; k3s accepts only a client certificate signed by its client CA. Everything going out is allowed. SSH is closed: opening 22 is a pull request |
 | `lume-admin` | The SSH key in `admin.auto.tfvars`, root's only key on the server |
 
