@@ -14,7 +14,7 @@ System overview (doc-5); how a change moves from a task to production is in its 
 | Path | Holds |
 |---|---|
 | `terraform/` | One root module: the Hetzner Cloud (server, firewall, k3s's certificates), Cloudflare (DNS, redirect, cache and rate limiting rules, bot settings, Email Routing, the tunnel, Access, Pages, R2), Grafana Cloud and Sentry resources, and the Kubernetes Secrets Terraform writes. One file per provider's resources |
-| `terraform/admin.auto.tfvars` | The public SSH key allowed into the Hetzner server; public, so committed |
+| `terraform/admin.auto.tfvars` | The public SSH key allowed into the Hetzner servers; public, so committed |
 | `terraform/resend.auto.tfvars` | Resend's DNS record values, copied from Resend's domain page; public, so committed |
 | `bootstrap/` | What is run once, by hand, before Argo CD can take over: `apply.sh` installs Argo CD with ksops from the same chart and values as its application, makes the age key's Secret from your copy of the key, applies the repository credential and the root application; `make-repo-secret.sh` writes the repository credential, encrypted; `make-api-secrets.sh` writes `lume-api`'s hand-made secrets, encrypted. The age key itself is never committed |
 | `apps/` | Argo CD's applications, as a Helm chart, following `main`: the root, `lume-root`, which manages itself and reads this folder, and one per chart. Each has two sources: the chart, with its values in `environments/production/<app>/`, and that folder: built by kustomize with ksops for an app with hand-made secrets (`lume-api`, Argo CD), otherwise only a reference to it (`ref: values`) |
@@ -241,14 +241,15 @@ load balancer, and k3s's local-path storage on the server's own disk. Terraform 
 to the server's user data, image and SSH keys, so none of them replaces it; changing the pinned version
 does not upgrade k3s either.
 
-Terraform makes each server its own k3s certificate authorities, named `lume-k3s-*` and `canja-k3s-*`, before the server exists, and cloud-init writes them
-into `/var/lib/rancher/k3s/server/tls/`, where k3s takes them instead of generating its own: the server,
-client and request-header CAs, etcd's peer and server CAs (which k3s requires even without etcd), all
-ECDSA and valid 10 years, and the RSA key that signs service account tokens. Terraform refuses to
-destroy any of them (`prevent_destroy`): the server never sees a new one, since its user data is ignored,
-so a replaced CA would lock Terraform out. Terraform also signs an admin client certificate
-(`O=system:masters`) with the client CA, valid 5 years and renewed by the first apply on `main` in its
-last year. The sensitive outputs `kubeconfig`, for `lume-server`, and `canja_kubeconfig` hold them.
+Terraform makes each server its own k3s certificate authorities, named `lume-k3s-*` and `canja-k3s-*`,
+before the server exists, and cloud-init writes them into `/var/lib/rancher/k3s/server/tls/`, where k3s
+takes them instead of generating its own: the server, client and request-header CAs, etcd's peer and
+server CAs (which k3s requires even without etcd), all ECDSA and valid 10 years, and the RSA key that
+signs service account tokens. Terraform refuses to destroy any of them (`prevent_destroy`): the server
+never sees a new one, since its user data is ignored, so a replaced CA would lock Terraform out.
+Terraform also signs an admin client certificate (`O=system:masters`) with the client CA, valid 5 years
+and renewed by the first apply on `main` in its last year. The sensitive outputs `kubeconfig`, for
+`lume-server`, and `canja_kubeconfig` hold them.
 
 The CAs' keys are in the server's user data, which whoever holds `HCLOUD_TOKEN` can read, as they can the
 state, and which Hetzner's metadata service, `169.254.169.254`, serves to the server for its whole life.
